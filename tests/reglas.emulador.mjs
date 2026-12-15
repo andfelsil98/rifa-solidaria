@@ -124,3 +124,36 @@ test('crear: un creador no puede crear rifas/bigotes aunque no exista todavía',
   await assertFails(setDoc(doc(cre(),'rifas/bigotes'),nueva('cre@x.com')));
 });
 test('crear: el dueño sí puede crear rifas/bigotes',()=>assertSucceeds(setDoc(doc(owner(),'rifas/bigotes'),nueva(OWNER))));
+
+// Color de acento: solo un color #rrggbb (o ninguno), porque se usa dentro del CSS de la página.
+test('acento: crear con un color #rrggbb o sin acento',async()=>{
+  await assertSucceeds(setDoc(doc(cre(),'rifas/nueva'),nueva('cre@x.com',{acento:'#aabbcc'})));
+  await assertSucceeds(setDoc(doc(cre(),'rifas/otra'),nueva('cre@x.com',{acento:null})));
+});
+test('acento: crear con algo que no es un color',()=>assertFails(setDoc(doc(cre(),'rifas/nueva'),nueva('cre@x.com',{acento:'red;background:url(x)'}))));
+test('acento: editar con algo que no es un color',()=>assertFails(updateDoc(doc(cre(),'rifas/r1'),{acento:'#fff}body{display:none'})));
+test('acento: editar con un color válido',()=>assertSucceeds(updateDoc(doc(cre(),'rifas/r1'),{acento:'#123abc'})));
+
+// Eliminar en dos pasos: el dueño marca la rifa (eliminando:true) y desde ahí nadie registra ni cambia números.
+test('eliminando: el dueño marca la rifa',()=>assertSucceeds(updateDoc(doc(owner(),'rifas/bloq'),{eliminando:true})));
+test('eliminando: el creador no la marca',()=>assertFails(updateDoc(doc(cre(),'rifas/bloq'),{eliminando:true})));
+test('eliminando: no se registra ni se cambia un número de una rifa marcada',async()=>{
+  await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'rifas/bloq'),{eliminando:true}));
+  await assertFails(setDoc(doc(adm(),'rifas/bloq/numeros/06'),NUM));
+  await assertFails(setDoc(doc(adm(),'rifas/bloq/numeros/05'),{...NUM,pagos:[{monto:1000,fecha:'2026-12-02'}]}));
+});
+
+// Huecos que faltaban
+test('editar: admin no cambia el precio aunque la rifa no esté bloqueada',()=>assertFails(updateDoc(doc(adm(),'rifas/r1'),{precio:1})));
+test('editar: admin no cambia el precio junto con el bloqueo',()=>assertFails(updateDoc(doc(adm(),'rifas/r1'),{bloqueada:true,precio:1})));
+test('foto: el creador no escribe otra foto que no sea "actual"',()=>assertFails(setDoc(doc(cre(),'rifas/r1/foto/otra'),{dataUrl:'x'})));
+test('foto: el creador no la elimina',async()=>{
+  await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'rifas/r1/foto/actual'),{dataUrl:'x'}));
+  await assertFails(deleteDoc(doc(cre(),'rifas/r1/foto/actual')));
+});
+test('numero: el creador registra en su rifa bloqueada',()=>assertSucceeds(setDoc(doc(cre(),'rifas/bloq/numeros/09'),NUM)));
+test('numero: el creador de otra rifa no registra aquí',()=>assertFails(setDoc(doc(ex(),'rifas/bloq/numeros/09'),NUM)));
+test('numero: el dueño actualiza un número de una rifa sin documento (Bigotes antes de importarla)',async()=>{
+  await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'rifas/sinficha/numeros/03'),NUM));
+  await assertSucceeds(setDoc(doc(owner(),'rifas/sinficha/numeros/03'),{...NUM,pagos:[{monto:1000,fecha:'2026-12-02'}]}));
+});

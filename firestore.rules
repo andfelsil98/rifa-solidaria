@@ -12,6 +12,10 @@ service cloud.firestore {
     function puedeVer(r) { return isOwner() || (conSesion() && (r.creador == email() || email() in r.admins)); }
     function esCreador(r) { return isOwner() || (conSesion() && r.creador == email()); }
     function rifa(id) { return get(/databases/$(database)/documents/rifas/$(id)); }
+    // El acento se usa dentro del CSS de la página: solo un color #rrggbb, o ninguno.
+    function acentoValido(d) { return d.get('acento', null) == null || (d.acento is string && d.acento.matches('^#[0-9a-fA-F]{6}$')); }
+    // Mientras el dueño elimina una rifa (eliminando:true) nadie registra ni cambia números: así no quedan sueltos.
+    function abierta(id) { return !exists(/databases/$(database)/documents/rifas/$(id)) || rifa(id).data.get('eliminando', false) != true; }
 
     match /config/creadores {
       allow read: if conSesion();
@@ -31,12 +35,15 @@ service cloud.firestore {
       allow create: if (isOwner() || (esCreadorPlataforma() && id != 'bigotes'))
         && request.resource.data.creador == email()
         && request.resource.data.bloqueada == false
-        && request.resource.data.admins is list;
+        && request.resource.data.admins is list
+        && acentoValido(request.resource.data);
       // Creador (o dueño): todo menos el creador y el precio bloqueado.
       // Administrador: solo puede marcar la rifa como bloqueada (al registrar el primer número).
       allow update: if (esCreador(resource.data)
           && !('creador' in cambios())
           && request.resource.data.admins is list
+          && acentoValido(request.resource.data)
+          && (!('eliminando' in cambios()) || isOwner())
           && respetaBloqueo())
         || (puedeVer(resource.data)
           && cambios().hasOnly(['bloqueada'])
@@ -47,11 +54,11 @@ service cloud.firestore {
         function valido() { return n.matches('^[0-9]{2}$'); }
         allow read, delete: if isOwner() || puedeVer(rifa(id).data);
         // Registrar exige que la rifa quede bloqueada (en el mismo batch si es el primer número).
-        allow create: if valido() && (isOwner() || puedeVer(rifa(id).data))
+        allow create: if valido() && (isOwner() || puedeVer(rifa(id).data)) && abierta(id)
           && getAfter(/databases/$(database)/documents/rifas/$(id)).data.bloqueada == true;
         // Cambiar un número no puede cambiar su fecha de registro: así un registro nuevo
         // no pisa a otro comprador que alguien registró al mismo tiempo.
-        allow update: if valido() && (isOwner() || puedeVer(rifa(id).data))
+        allow update: if valido() && (isOwner() || puedeVer(rifa(id).data)) && abierta(id)
           && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null);
       }
 

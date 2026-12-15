@@ -51,9 +51,12 @@ export async function subirCambios(id,local,synced,{bloquear=false}={}){
 }
 // Borra la rifa con sus números y su foto (solo el dueño, lo exigen las reglas). Son ≤ 102 escrituras: un batch.
 export async function eliminarRifa(id){
-  const {db,F}=await iniciar(),nums=await F.getDocs(F.collection(db,'rifas',id,'numeros')),b=F.writeBatch(db);
+  const {db,F}=await iniciar();await F.updateDoc(F.doc(db,'rifas',id),{eliminando:true});
+  const nums=await F.getDocs(F.collection(db,'rifas',id,'numeros')),b=F.writeBatch(db);
   nums.forEach(s=>b.delete(s.ref));b.delete(F.doc(db,'rifas',id,'foto','actual'));b.delete(F.doc(db,'rifas',id));
   await b.commit();
+// Primero la marca (eliminando:true): desde ahí las reglas no dejan registrar números, así que la lista que se
+// lee después tiene todos y no queda ninguno suelto bajo el enlace borrado.
 }
 export async function leerCreadores(){const {db,F}=await iniciar(),s=await F.getDoc(F.doc(db,'config','creadores'));return s.exists()?s.data().emails||[]:[]}
 export async function guardarCreadores(emails){const {db,F}=await iniciar();await F.setDoc(F.doc(db,'config','creadores'),{emails})}
