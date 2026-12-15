@@ -93,7 +93,7 @@ $('copiarMensaje').onclick=async()=>{
 const dialogo=$('flyerDialogo');let urlGrande=null;
 function verFlyerGrande(){
   const canvas=$('flyerPreview').querySelector('canvas');if(!canvas)return;
-  canvas.toBlob(blob=>{if(!blob)return;if(urlGrande)URL.revokeObjectURL(urlGrande);urlGrande=URL.createObjectURL(blob);$('flyerGrandeImg').src=urlGrande;if(!dialogo.open){dialogo.showModal();$('flyerCerrar').focus()}},'image/png');
+  canvas.toBlob(blob=>{if(!blob)return;if(urlGrande)URL.revokeObjectURL(urlGrande);urlGrande=URL.createObjectURL(blob);let img=$('flyerGrandeImg');if(!img){img=document.createElement('img');img.id='flyerGrandeImg';img.alt='Flyer de la rifa';dialogo.appendChild(img)}img.src=urlGrande;if(!dialogo.open){dialogo.showModal();$('flyerCerrar').focus()}},'image/png');
 }
 $('flyerAbrir').onclick=$('flyerGrande').onclick=verFlyerGrande;
 $('flyerCerrar').onclick=()=>dialogo.close();
