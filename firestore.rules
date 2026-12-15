@@ -1,0 +1,64 @@
+rules_version = '2';
+// Reglas del generador de rifas. Roles: dueño (correo fijo), creador (crea rifas; ve y edita las suyas)
+// y administrador (solo maneja las ventas de las rifas donde lo agregaron). Ver docs/superpowers/specs.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function conSesion() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function isOwner() { return conSesion() && email() == 'andfelsil98@gmail.com'; }
+    function esCreadorPlataforma() {
+      return conSesion() && email() in get(/databases/$(database)/documents/config/creadores).data.emails;
+    }
+    function puedeVer(r) { return isOwner() || (conSesion() && (r.creador == email() || email() in r.admins)); }
+    function esCreador(r) { return isOwner() || (conSesion() && r.creador == email()); }
+    function rifa(id) { return get(/databases/$(database)/documents/rifas/$(id)); }
+
+    match /config/creadores {
+      allow read: if conSesion();
+      allow write: if isOwner();
+    }
+
+    match /rifas/{id} {
+      function cambios() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      // El precio queda fijo desde el primer número vendido (bloqueada), y bloqueada no vuelve a false.
+      function respetaBloqueo() {
+        return resource.data.bloqueada == false
+          || (request.resource.data.bloqueada == true && !('precio' in cambios()));
+      }
+      // Leer una rifa que no existe solo revela que el enlace está libre.
+      allow read: if resource == null || puedeVer(resource.data);
+      allow create: if (isOwner() || esCreadorPlataforma())
+        && request.resource.data.creador == email()
+        && request.resource.data.bloqueada == false
+        && request.resource.data.admins is list;
+      // Creador (o dueño): todo menos el creador y el precio bloqueado.
+      // Administrador: solo puede marcar la rifa como bloqueada (al registrar el primer número).
+      allow update: if (esCreador(resource.data)
+          && !('creador' in cambios())
+          && request.resource.data.admins is list
+          && respetaBloqueo())
+        || (puedeVer(resource.data)
+          && cambios().hasOnly(['bloqueada'])
+          && request.resource.data.bloqueada == true);
+      allow delete: if isOwner();
+
+      match /numeros/{n} {
+        function valido() { return n.matches('^[0-9]{2}$'); }
+        allow read, delete: if isOwner() || puedeVer(rifa(id).data);
+        // Registrar exige que la rifa quede bloqueada (en el mismo batch si es el primer número).
+        allow create: if valido() && (isOwner() || puedeVer(rifa(id).data))
+          && getAfter(/databases/$(database)/documents/rifas/$(id)).data.bloqueada == true;
+        // Cambiar un número no puede cambiar su fecha de registro: así un registro nuevo
+        // no pisa a otro comprador que alguien registró al mismo tiempo.
+        allow update: if valido() && (isOwner() || puedeVer(rifa(id).data))
+          && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null);
+      }
+
+      match /foto/{f} {
+        allow read: if isOwner() || puedeVer(rifa(id).data);
+        allow create, update: if f == 'actual' && esCreador(rifa(id).data);
+        allow delete: if isOwner();
+      }
+    }
+  }
+}
