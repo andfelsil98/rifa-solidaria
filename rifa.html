@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rifa</title>
+<link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+<main class="wrap">
+<div class="topbar"><a href="index.html" id="volver">← Mis rifas</a><div class="acciones"><a class="btn secondary" id="editar" hidden>✏️ Editar rifa</a><button class="btn danger" id="eliminar" hidden>🗑 Eliminar rifa</button></div></div>
+<div id="cloudBar" class="cloud-bar"><span class="cloud-status">☁️ Cargando la sincronización…</span><button class="btn secondary cloud-btn" hidden></button></div>
+
+<section id="estado" class="card estado" hidden><h2 id="estadoTitulo"></h2><p id="estadoTexto"></p><div class="acciones" id="estadoAcciones"></div></section>
+
+<div id="contenido" hidden>
+<section class="hero">
+<div class="card copy">
+<span class="eyebrow" id="etiqueta"></span>
+<h1 id="titulo"></h1>
+<p id="descripcion"></p>
+<p id="loteria"></p>
+<p id="pagos"></p>
+<div class="facts"><div class="fact"><b id="factPrecio"></b><span>por número</span></div><div class="fact"><b id="factPremio"></b><span>premio</span></div><div class="fact"><b id="factFecha"></b><span>día del sorteo</span></div></div>
+</div>
+<div class="card photo" id="flyerPreview"></div>
+</section>
+<section class="card section">
+<h2>Elige tu número</h2>
+<div class="summary"><div><strong><span id="count">0</span> de 100 números vendidos</strong><div class="small" id="payCount"></div></div><div class="legend"><span><i class="dot available"></i>Disponible</span><span><i class="dot sold"></i>Pagado</span><span><i class="dot partial"></i>Abono parcial</span><span><i class="dot pending"></i>Pendiente de pago</span><span><i class="note-dot"></i>Con comentario</span></div></div>
+<div class="money"><div class="money-item in"><span>💰 Recaudado</span><b id="moneyIn">$0</b></div><div class="money-item owed"><span>⏳ Por cobrar</span><b id="moneyOwed">$0</b></div><div class="money-item"><span>Total vendido</span><b id="moneyTotal">$0</b></div></div>
+<div class="progress"><div id="bar" class="bar"></div></div>
+<div class="grid-tools"><input id="search" class="search-input" type="search" placeholder="🔎 Buscar por nombre o celular" autocomplete="off"><button class="btn secondary" id="multiToggle">➕ Varios números para una persona</button></div>
+<div id="results" class="results" hidden></div>
+<div id="grid" class="grid" style="margin-top:14px"></div>
+<div id="multiBar" class="multi-bar" hidden><span id="multiInfo"></span><button class="btn primary" id="multiGo" disabled>Registrar comprador</button></div>
+<div class="notice" style="margin-top:22px"><b>¿Cómo se usa?</b><br>Toca un número disponible, registra el nombre y celular de la persona que lo compra y marca si pagó todo, una parte o nada. Cuando te paguen (completo o un abono), toca el número y usa «💵 Registrar pago». Si alguien compra varios, toca «Varios números para una persona», elige sus números y regístralos de una vez.</div>
+<div class="admin"><button class="btn primary" id="imageDownload">📸 Descargar imagen actualizada</button><button class="btn secondary" id="csv">Descargar informe CSV</button></div>
+<p class="small">Los números y compradores se guardan en la nube y solo los pueden ver y cambiar quienes manejan esta rifa. El informe CSV descarga la lista completa de compradores.</p>
+</section>
+</div>
+</main>
+<footer id="pie"></footer>
+<div id="backdrop" class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true">
+<h3 id="modalTitle"></h3><p id="modalText"></p><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div>
+</div></div>
+<script type="module" src="js/tablero.js"></script>
+</body></html>
