@@ -3,7 +3,7 @@
 Página para crear y manejar rifas de 100 números (00–99, con las dos últimas cifras de una lotería). Por cada número registra quién lo compró, quién ya pagó y quién debe, y genera el flyer al día para mandarlo por WhatsApp.
 
 - `index.html`: el panel **Mis rifas**. Es la entrada con Google, la lista de rifas, el botón para crear una, la lista de creadores (solo el dueño) y la importación de la rifa de Bigotes.
-- `rifa.html?id=…`: la página de una rifa, con la cuadrícula, los compradores, los pagos y abonos, el buscador, las cuentas, el CSV y el flyer.
+- `rifa.html?id=…`: la página de una rifa, con la cuadrícula, los compradores, los pagos y abonos, el buscador, las cuentas, el informe en Excel y el flyer.
 - `editar.html` y `editar.html?id=…`: crear y editar una rifa, con la vista previa del flyer.
 
 Todo es HTML y JavaScript, sin compilar. Los datos viven en Firebase (proyecto `rifa-bigotes`). Quién ve y cambia qué lo deciden las reglas de `firestore.rules`.

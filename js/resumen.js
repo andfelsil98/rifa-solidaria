@@ -25,16 +25,20 @@ export function fechaConDia(iso){
   return `${DIAS[new Date(p[0],p[1]-1,p[2]).getDay()]} ${p[2]} de ${MESES[p[1]-1]}`;
 }
 
-// Personas con plata pendiente: agrupadas por celular (o por nombre si no hay celular), de quien más debe a quien menos.
-export function deudores(numeros,precio){
+// Compradores agrupados por celular (o por nombre si no hay celular), con sus números, lo pagado, lo que deben
+// y sus comentarios; de quien más debe a quien menos, y en empate por nombre.
+export function compradores(numeros,precio){
   const grupos=new Map();
   Object.keys(numeros).sort().forEach(n=>{
     const x=numeros[n],k=phoneKey(x.phone)||'nombre:'+fold(String(x.name||'').trim());
-    if(!grupos.has(k))grupos.set(k,{name:x.name,phone:x.phone,numeros:[],pagado:0,debe:0});
-    const g=grupos.get(k),v=paidAmount(x,precio);g.numeros.push(n);g.pagado+=v;g.debe+=precio-v;
+    if(!grupos.has(k))grupos.set(k,{name:x.name,phone:x.phone,numeros:[],pagado:0,debe:0,notas:[]});
+    const g=grupos.get(k),v=paidAmount(x,precio),nota=String(x.note||'').trim();
+    g.numeros.push(n);g.pagado+=v;g.debe+=precio-v;if(nota&&!g.notas.includes(nota))g.notas.push(nota);
   });
-  return [...grupos.values()].filter(g=>g.debe>0).sort((a,b)=>b.debe-a.debe||fold(a.name).localeCompare(fold(b.name)));
+  return [...grupos.values()].sort((a,b)=>b.debe-a.debe||fold(a.name).localeCompare(fold(b.name)));
 }
+// Solo quienes tienen plata pendiente.
+export const deudores=(numeros,precio)=>compradores(numeros,precio).filter(g=>g.debe>0);
 
 // Enlace para abrir un chat de WhatsApp. Un celular colombiano de 10 cifras (3xx…) recibe el indicativo 57.
 export function enlaceWhatsApp(phone,texto=''){

@@ -1,5 +1,5 @@
 // Página de una rifa (rifa.html?id=…): la cuadrícula de 100 números, compradores, pagos y abonos, buscador,
-// cuentas, informe CSV y el flyer actualizado. Es la página de Bigotes generalizada: el precio, los textos y los
+// cuentas, informe en Excel y el flyer actualizado. Es la página de Bigotes generalizada: el precio, los textos y los
 // colores salen de la rifa. Quien manda sobre qué puede hacer cada persona son las reglas de Firestore.
 import {premioTexto,activarCamposPlata,money,signedMoney,parseMoney,plural,when,fold,titleCase,phoneKey,esc,attr,download,slugValido} from './util.js';
 import {paymentsOf,paidAmount,payState,withPayments,repartirPago} from './pagos.js';
@@ -7,6 +7,7 @@ import {canon,canonAll,localOnly,cleanBackup,separarSubida} from './sync.js';
 import {aplicarTema} from './temas.js';
 import {createFlyer,imagenDe} from './flyer.js';
 import {tipo} from './tipos.js';
+import {informeExcel} from './informe.js';
 import {emojiTipo,diasParaSorteo,textoFaltan,fechaConDia,deudores,mensajeWhatsApp,enlaceWhatsApp,recordatorio,ultimoMovimiento,pieAdmin} from './resumen.js';
 import {OWNER,correo,entrar,salir,alCambiarSesion,barraNube,enEmulador} from './firebase.js';
 import {escucharRifa,escucharNumeros,escucharFoto,subirCambios,eliminarRifa,existeRifa,leerRifa} from './rifas.js';
@@ -85,13 +86,20 @@ function renderDeben(){
 $('debenTodos').onclick=()=>{debenTodos=!debenTodos;renderDeben()};
 $('copiarMensaje').onclick=async()=>{
   const b=$('copiarMensaje'),texto=mensajeWhatsApp(rifa,data);
-  try{await navigator.clipboard.writeText(texto);b.textContent='✅ Mensaje copiado';setTimeout(()=>{b.textContent='💬 Copiar mensaje para WhatsApp'},2500)}
+  try{await navigator.clipboard.writeText(texto);b.textContent='✅ Mensaje copiado';setTimeout(()=>{b.textContent='💬 Copiar para WhatsApp'},2500)}
   catch{show('Mensaje para WhatsApp','Copia este texto y pégalo en un grupo o en un estado.',`<textarea class="mensaje-wa" readonly rows="14">${esc(texto)}</textarea>`,[{label:'Cerrar',kind:'secondary',fn:close}]);const t=document.querySelector('.mensaje-wa');t.focus();t.select()}
 };
-// En escritorio el flyer se ve siempre; en celular va plegado para que los números queden cerca.
-const anchoEscritorio=matchMedia('(min-width:900px)');
-const flyerAbierto=()=>{if(anchoEscritorio.matches)$('flyerBox').open=true};
-flyerAbierto();anchoEscritorio.addEventListener('change',flyerAbierto);
+// Flyer en grande: pantalla completa con el mismo flyer de la vista previa.
+const dialogo=$('flyerDialogo');let urlGrande=null;
+function verFlyerGrande(){
+  const canvas=$('flyerPreview').querySelector('canvas');if(!canvas)return;
+  canvas.toBlob(blob=>{if(!blob)return;if(urlGrande)URL.revokeObjectURL(urlGrande);urlGrande=URL.createObjectURL(blob);$('flyerGrandeImg').src=urlGrande;if(!dialogo.open){dialogo.showModal();$('flyerCerrar').focus()}},'image/png');
+}
+$('flyerAbrir').onclick=$('flyerGrande').onclick=verFlyerGrande;
+$('flyerCerrar').onclick=()=>dialogo.close();
+// Tocar fuera de los botones (el fondo o el flyer) cierra, como en cualquier visor de fotos.
+dialogo.addEventListener('click',e=>{if(!e.target.closest('.flyer-dialogo-barra'))dialogo.close()});
+$('flyerDescargar').onclick=()=>$('imageDownload').click();
 
 // Buscador de compradores por nombre o celular (con 1 o 2 cifras busca el número mismo).
 function matchesBuyer(n,q){const x=data[n],digits=q.replace(/\D/g,'');if(/^\d{1,2}$/.test(q))return n===q.padStart(2,'0');if(digits.length>=3&&phoneKey(x.phone).includes(digits))return true;return fold(x.name).includes(fold(q))}
@@ -184,21 +192,15 @@ function fixModal(n){
 function editModal(n){const x=data[n],mine=buyerNumbers(n);show('Editar número '+n,'Actualiza los datos del comprador. Los pagos se registran con «💵 Registrar pago».',buyerFields(x)+(mine.length>1?`<label class="apply-all"><input type="checkbox" id="applyAll" checked> Aplicar los cambios a sus ${mine.length} números (${mine.join(', ')})</label>`:''),[{label:'Cancelar',fn:close},{label:'Guardar cambios',kind:'primary',fn:()=>{const f=readBuyer();if(!f)return;const all=$('applyAll')?.checked,updatedAt=new Date().toISOString();(all?mine:[n]).forEach(m=>data[m]=withNote({...data[m],name:f.name,phone:f.phone,updatedAt},f.note));close();save()}}])}
 function unsoldConfirm(n){show('¿Desmarcar número '+n+'?','El número volverá a estar disponible y se borrarán los datos de su comprador.','',[{label:'No, conservar',fn:()=>soldModal(n)},{label:'Sí, desmarcar',kind:'danger',fn:()=>{delete data[n];close();save()}}])}
 
-// ——— Informe CSV y flyer ———
-export function csvDe(rifaActual,numeros){
-  const P=rifaActual.precio||0,rows=[['Numero','Nombre','Celular','Estado de pago','Valor pagado','Saldo','Pagos','Fecha registro','Fecha pago completo','Comentario']];
-  Object.entries(numeros).sort().forEach(([n,x])=>{const v=paidAmount(x,P);rows.push([n,x.name,x.phone,{paid:'Pagado',partial:'Abono parcial',pending:'Pendiente'}[payState(x,P)],v,P-v,paymentsOf(x,P).map(p=>`${(p.fecha||'').slice(0,10)} ${signedMoney(p.monto)}${p.ajuste?' (corrección)':''}`).join('; '),x.createdAt||'',x.paidAt||'',x.note||''])});
-  const all=Object.values(numeros),got=all.reduce((s,x)=>s+paidAmount(x,P),0);
-  rows.push([],['Total recaudado','','','',got],['Total por cobrar','','','','',all.length*P-got]);
-  return rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
-}
-export const nombreCsv=()=>`rifa-${id}-compradores.csv`;
-$('csv').onclick=()=>download(nombreCsv(),csvDe(rifa,data),'text/csv;charset=utf-8');
+// ——— Informe en Excel y flyer ———
+const nombreInforme=()=>`rifa-${id}-compradores.xlsx`;
+const descargarInforme=()=>download(nombreInforme(),new Blob([informeExcel(rifa,data)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+$('excel').onclick=descargarInforme;
 // La página muestra el mismo flyer que se descarga, siempre al día con los números vendidos.
 let previewRun=0;
 function refreshPreview(){
   const run=++previewRun;
-  createFlyer({rifa,numeros:data,foto}).then(canvas=>{if(run!==previewRun)return;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Vista previa del flyer de la rifa');$('flyerPreview').replaceChildren(canvas)}).catch(()=>{});
+  createFlyer({rifa,numeros:data,foto}).then(canvas=>{if(run!==previewRun)return;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Vista previa del flyer de la rifa');$('flyerPreview').replaceChildren(canvas);if(dialogo.open)verFlyerGrande()}).catch(()=>{});
 }
 $('imageDownload').onclick=async()=>{
   const button=$('imageDownload');button.disabled=true;button.textContent='Generando imagen…';
@@ -208,14 +210,14 @@ $('imageDownload').onclick=async()=>{
 };
 
 // ——— Eliminar la rifa (solo el dueño; lo exigen las reglas) ———
-// Hay que escribir el nombre para confirmar, y antes de borrar se descarga el informe CSV como copia.
+// Hay que escribir el nombre para confirmar, y antes de borrar se descarga el informe en Excel como copia.
 const mismoNombre=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 $('eliminar').onclick=()=>{
   const nombre=rifa.nombre||id,n=Object.keys(data).length;
-  show('¿Eliminar esta rifa?',`Esto borra la rifa, sus ${plural(n,'número vendido','números vendidos')} con sus compradores, y su foto. No se puede deshacer. Antes de borrar se descarga el informe CSV como copia.<br><br>Escribe <b>${esc(nombre)}</b> para confirmar.`,'<div class="field"><input id="confirmarNombre" autocomplete="off"></div>',[{label:'Cancelar',fn:close},{label:'Eliminar rifa',kind:'danger',fn:async()=>{
+  show('¿Eliminar esta rifa?',`Esto borra la rifa, sus ${plural(n,'número vendido','números vendidos')} con sus compradores, y su foto. No se puede deshacer. Antes de borrar se descarga el informe en Excel como copia.<br><br>Escribe <b>${esc(nombre)}</b> para confirmar.`,'<div class="field"><input id="confirmarNombre" autocomplete="off"></div>',[{label:'Cancelar',fn:close},{label:'Eliminar rifa',kind:'danger',fn:async()=>{
     if(!mismoNombre($('confirmarNombre').value,nombre))return;
     const b=[...$('modalActions').children].at(-1);b.disabled=true;b.textContent='Eliminando…';
-    download(nombreCsv(),csvDe(rifa,data),'text/csv;charset=utf-8');
+    descargarInforme();
     try{detener();await eliminarRifa(id);location.href='index.html'+(enEmulador?'?emulador':'')}
     catch(e){b.disabled=false;b.textContent='Eliminar rifa';alert('No se pudo eliminar la rifa ('+(e.code||e.message)+').')}
   }}]);

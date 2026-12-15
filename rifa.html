@@ -26,14 +26,17 @@
 <div class="progress"><div id="bar" class="bar"></div></div>
 <p class="small" id="payCount"></p>
 <div class="money"><div class="money-item in"><span>💰 Recaudado</span><b id="moneyIn">$0</b></div><div class="money-item owed"><span>⏳ Por cobrar</span><b id="moneyOwed">$0</b></div><div class="money-item"><span>Si vendes los 100</span><b id="moneyTotal">$0</b></div></div>
-<div class="acciones-rifa"><button class="btn primary" id="imageDownload">📸 Descargar flyer actualizado</button><button class="btn secondary" id="copiarMensaje">💬 Copiar mensaje para WhatsApp</button><button class="btn secondary" id="csv">📄 Informe CSV</button></div>
+<div class="acciones-rifa" role="group" aria-label="Acciones de la rifa"><button type="button" class="btn accion principal" id="imageDownload">📸 Descargar flyer actualizado</button><button type="button" class="btn accion" id="copiarMensaje">💬 Copiar para WhatsApp</button><button type="button" class="btn accion" id="excel">📊 Informe Excel</button></div>
 </div>
 <div class="card deben" id="deben" hidden>
 <div class="deben-top"><h2>Te deben</h2><button type="button" class="enlace" id="debenTodos" hidden></button></div>
 <ul class="deben-lista" id="debenLista"></ul>
 </div>
 </div>
-<aside class="card resumen-flyer"><details id="flyerBox"><summary>🖼 Ver el flyer</summary><div class="photo" id="flyerPreview"></div></details></aside>
+<aside class="card resumen-flyer">
+<button type="button" class="flyer-mini" id="flyerAbrir" aria-label="Ver el flyer en grande"><span class="photo" id="flyerPreview"></span><span class="flyer-lupa" aria-hidden="true">⤢</span></button>
+<div class="flyer-info"><h2>Flyer</h2><p class="small">Así lo ven tus compradores. Se actualiza con cada venta.</p><button type="button" class="btn accion" id="flyerGrande">⤢ Ver en grande</button></div>
+</aside>
 </section>
 <section class="card section">
 <h2>Números</h2>
@@ -43,7 +46,7 @@
 <div id="grid" class="grid" style="margin-top:14px"></div>
 <div id="multiBar" class="multi-bar" hidden><span id="multiInfo"></span><button class="btn primary" id="multiGo" disabled>Registrar comprador</button></div>
 <div class="notice" style="margin-top:22px"><b>¿Cómo se usa?</b><br>Toca un número disponible, registra el nombre y celular de la persona que lo compra y marca si pagó todo, una parte o nada. Cuando te paguen (completo o un abono), toca el número y usa «💵 Registrar pago». Si alguien compra varios, toca «Varios números para una persona», elige sus números y regístralos de una vez.</div>
-<p class="small">Los números y compradores se guardan en la nube y solo los pueden ver y cambiar quienes manejan esta rifa. El informe CSV descarga la lista completa de compradores.</p>
+<p class="small">Los números y compradores se guardan en la nube y solo los pueden ver y cambiar quienes manejan esta rifa. El informe Excel trae cada comprador con sus números, lo que pagó, si debe y sus comentarios.</p>
 </section>
 </div>
 </main>
@@ -51,5 +54,9 @@
 <div id="backdrop" class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true">
 <h3 id="modalTitle"></h3><p id="modalText"></p><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div>
 </div></div>
+<dialog id="flyerDialogo" class="flyer-dialogo" aria-label="Flyer de la rifa en grande">
+<div class="flyer-dialogo-barra"><button type="button" class="btn accion principal" id="flyerDescargar">📸 Descargar</button><button type="button" class="btn cerrar" id="flyerCerrar" aria-label="Cerrar">✕</button></div>
+<img id="flyerGrandeImg" alt="Flyer de la rifa">
+</dialog>
 <script type="module" src="js/tablero.js"></script>
 </body></html>
