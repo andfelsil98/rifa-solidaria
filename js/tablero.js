@@ -6,8 +6,8 @@ import {paymentsOf,paidAmount,payState,withPayments,repartirPago} from './pagos.
 import {canon,canonAll,localOnly,cleanBackup} from './sync.js';
 import {aplicarTema} from './temas.js';
 import {createFlyer,imagenDe} from './flyer.js';
-import {OWNER,correo,entrar,salir,alCambiarSesion,barraNube} from './firebase.js';
-import {escucharRifa,escucharNumeros,subirCambios,leerFoto} from './rifas.js';
+import {OWNER,correo,entrar,salir,alCambiarSesion,barraNube,enEmulador} from './firebase.js';
+import {escucharRifa,escucharNumeros,subirCambios,leerFoto,eliminarRifa,existeRifa} from './rifas.js';
 
 const $=id=>document.getElementById(id);
 const id=new URLSearchParams(location.search).get('id')||'';
@@ -45,7 +45,7 @@ function pintarRifa(){
   $('pie').textContent=[F.pie1,F.pie2].filter(Boolean).join(' · ');
   const manda=me===OWNER||me===rifa.creador;
   $('editar').hidden=!manda;$('editar').href=`editar.html?id=${encodeURIComponent(id)}`+(location.search.includes('emulador')?'&emulador':'');
-  $('eliminar').hidden=me!==OWNER;
+  $('eliminar').hidden=me!==OWNER;if(enEmulador)$('volver').href='index.html?emulador';
 }
 
 // ——— Cuadrícula, cuentas y buscador ———
@@ -177,6 +177,22 @@ $('imageDownload').onclick=async()=>{
   finally{button.disabled=false;button.textContent='📸 Descargar imagen actualizada'}
 };
 
+// ——— Eliminar la rifa (solo el dueño; lo exigen las reglas) ———
+// Hay que escribir el nombre para confirmar, y antes de borrar se descarga el informe CSV como copia.
+const mismoNombre=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+$('eliminar').onclick=()=>{
+  const nombre=rifa.nombre||id,n=Object.keys(data).length;
+  show('¿Eliminar esta rifa?',`Esto borra la rifa, sus ${plural(n,'número vendido','números vendidos')} con sus compradores, y su foto. No se puede deshacer. Antes de borrar se descarga el informe CSV como copia.<br><br>Escribe <b>${esc(nombre)}</b> para confirmar.`,'<div class="field"><input id="confirmarNombre" autocomplete="off"></div>',[{label:'Cancelar',fn:close},{label:'Eliminar rifa',kind:'danger',fn:async()=>{
+    if(!mismoNombre($('confirmarNombre').value,nombre))return;
+    const b=[...$('modalActions').children].at(-1);b.disabled=true;b.textContent='Eliminando…';
+    download(nombreCsv(),csvDe(rifa,data),'text/csv;charset=utf-8');
+    try{detener();await eliminarRifa(id);location.href='index.html'+(enEmulador?'?emulador':'')}
+    catch(e){b.disabled=false;b.textContent='Eliminar rifa';alert('No se pudo eliminar la rifa ('+(e.code||e.message)+').')}
+  }}]);
+  const input=$('confirmarNombre'),boton=[...$('modalActions').children].at(-1);
+  boton.disabled=true;input.oninput=()=>{boton.disabled=!mismoNombre(input.value,nombre)};setTimeout(()=>input.focus(),50);
+};
+
 // ——— Datos guardados solo en este dispositivo (versiones viejas, sin sesión) ———
 function offerLocal(cloud){
   let local={};try{local=cleanBackup(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
@@ -203,7 +219,9 @@ async function empezar(user){
         $('estado').hidden=true;$('contenido').hidden=false;render();
         status(!navigator.onLine?'offline':m.hasPendingWrites?'saving':m.fromCache?'connecting':'ok',me);
         if(!m.fromCache&&!checkedLocal){checkedLocal=true;offerLocal(cloud);normalizeNames()}
-      },e=>{if(e.code==='permission-denied'){detener();sinAcceso()}else status('error',e.code||e.message)});
+      },async e=>{if(e.code!=='permission-denied'){status('error',e.code||e.message);return}
+        // Sin permiso para los números: o no tiene acceso, o la rifa se acaba de eliminar.
+        detener();(await existeRifa(id).catch(()=>true))?sinAcceso():noEncontrada()});
     }else if(antes)render();
   },e=>{if(e.code==='permission-denied')sinAcceso();else status('error',e.code||e.message)});
 }
