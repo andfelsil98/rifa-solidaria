@@ -29,7 +29,7 @@ async function cargar(){
   $('crear').hidden=!puedeCrear;$('crear').href=conEmu('editar.html');
   const falta=me===OWNER?await faltaDeBigotes().catch(()=>'nada'):'nada';
   $('importar').hidden=falta==='nada';
-  $('importarTexto').textContent=falta==='parte'?'La importación de la rifa de Bigotes quedó a medias (le falta quedar bloqueada o su foto). Termínala aquí; sus compradores y pagos no se tocan.':'La rifa de Bigotes todavía no aparece en la lista. Sus compradores y pagos ya están guardados; al importarla se crea su ficha (textos, precio, premio y foto) y vuelve a aparecer aquí.';
+  $('importarTexto').textContent=falta==='parte'?'La importación de la rifa de Bigotes quedó a medias (le falta quedar bloqueada, su foto o su tipo de rifa). Termínala aquí; sus compradores y pagos no se tocan.':'La rifa de Bigotes todavía no aparece en la lista. Sus compradores y pagos ya están guardados; al importarla se crea su ficha (textos, precio, premio y foto) y vuelve a aparecer aquí.';
   $('importarBtn').textContent=falta==='parte'?'Terminar de importar Bigotes':'Importar la rifa de Bigotes';
 }
 function pintarCreadores(){

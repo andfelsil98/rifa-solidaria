@@ -24,15 +24,17 @@ async function fotoBigotes(){
   ctx.save();ctx.clip(area,'evenodd');ctx.drawImage(img,0,0,DOG.w,DOG.h,0,0,DOG.w,DOG.h);ctx.restore();
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
-// Qué falta de la importación: 'toda' (no hay ficha), 'parte' (quedó a medias: sin bloquear o sin foto) o 'nada'.
+// Qué falta de la importación: 'toda' (no hay ficha), 'parte' (quedó a medias: sin bloquear, sin foto o sin tipo,
+// si se importó antes de que existieran los tipos de rifa) o 'nada'.
 export async function faltaDeBigotes(){
   const r=await leerRifa('bigotes');if(!r)return 'toda';
-  return r.bloqueada&&await leerFoto('bigotes')?'nada':'parte';
+  return r.bloqueada&&r.tipo&&await leerFoto('bigotes')?'nada':'parte';
 }
 // Se puede repetir: hace solo los pasos que faltan, así una importación que se cortó se termina con otro clic.
 export async function importarBigotes(){
   const r=await leerRifa('bigotes');
   if(!r)await crearRifa('bigotes',BIGOTES);
+  if(r&&!r.tipo)await actualizarRifa('bigotes',{tipo:'mascotas'});
   if(!r?.bloqueada)await actualizarRifa('bigotes',{bloqueada:true});
   if(!await leerFoto('bigotes'))await guardarFoto('bigotes',await achicarFoto(await fotoBigotes()));
 }
