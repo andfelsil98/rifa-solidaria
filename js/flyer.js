@@ -41,7 +41,9 @@ export async function createFlyer({rifa,numeros={},foto=null}){
     const words=parts.flatMap(p=>p.text.split(' ').filter(Boolean).map(w=>({...p,w})));
     const lines=[[]];let cx=x;
     for(const p of words){const w=width(p.w,size,p.weight,p.family);if(cx>x&&cx+w>x+max){lines.push([]);cx=x}lines.at(-1).push(p);cx+=w+width(' ',size,p.weight,p.family)}
-    const maxLines=Math.max(1,Math.floor((bottom-y)/line)+1);
+    // Si ya no queda espacio (bottom está arriba de y), no dibuja nada.
+    if(bottom<y)return {x,y};
+    const maxLines=Math.floor((bottom-y)/line)+1;
     if(lines.length>maxLines){lines.length=maxLines;const last=lines.at(-1);
       const fits=()=>last.reduce((s,p)=>s+width(p.w+' ',size,p.weight,p.family),0)+width('…',size,500,TITLE)<=max;
       while(last.length>1&&!fits())last.pop();last[last.length-1]={...last.at(-1),w:last.at(-1).w.replace(/[,.;:]?$/,'…')}}
@@ -101,11 +103,13 @@ export async function createFlyer({rifa,numeros={},foto=null}){
     });
     const last=lines.at(-1),hx=x+width(last,size,800)+16;
     if(hx<x+max+10)heart(hx,y+(lines.length-1)*lh-size*.56,30,C.acento,12);
+    finTitulo=hx+30;
     return y+(lines.length-1)*lh;
   }
-  function lema(x,y){
+  let finTitulo=0;
+  function lema(x,y,max=W-x-40){
     if(!F.lema)return y;
-    const s=fit(F.lema,W-x-40,28,600,HAND),w=width(F.lema,s,600,HAND);
+    const s=fit(F.lema,max,28,600,HAND),w=width(F.lema,s,600,HAND);
     txt(F.lema,x,y,{size:s,weight:600,family:HAND});
     ctx.strokeStyle=C.acento;ctx.lineWidth=5;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(x+w*.35,y+16);ctx.quadraticCurveTo(x+w*.7,y+8,x+w+6,y+10);ctx.stroke();
@@ -130,7 +134,10 @@ export async function createFlyer({rifa,numeros={},foto=null}){
     const X=40,MAX=W-80;
     txt(F.frase||'',X,PH+86,{size:fit(F.frase||'',MAX,40,600,HAND),weight:600,family:HAND});
     let y=titulo(X,PH+180,MAX,104);
-    if(F.lema)y=lema(X,y+46);
+    // El lema va al lado del título si cabe (deja más espacio para la descripción); si no, debajo.
+    const lx=finTitulo+24;
+    if(F.lema&&fit(F.lema,X+MAX-lx,28,600,HAND)>=22)lema(lx,y,X+MAX-lx);
+    else if(F.lema)y=lema(X,y+46);
     descripcion(X,y+46,MAX,TOP-22,21,29);
   }else{
     const cx=290,cy=330;
