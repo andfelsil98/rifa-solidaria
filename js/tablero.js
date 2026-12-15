@@ -7,14 +7,14 @@ import {canon,canonAll,localOnly,cleanBackup,separarSubida} from './sync.js';
 import {aplicarTema} from './temas.js';
 import {createFlyer,imagenDe} from './flyer.js';
 import {OWNER,correo,entrar,salir,alCambiarSesion,barraNube,enEmulador} from './firebase.js';
-import {escucharRifa,escucharNumeros,subirCambios,leerFoto,eliminarRifa,existeRifa} from './rifas.js';
+import {escucharRifa,escucharNumeros,escucharFoto,subirCambios,eliminarRifa,existeRifa,leerRifa} from './rifas.js';
 
 const $=id=>document.getElementById(id);
 const id=new URLSearchParams(location.search).get('id')||'';
 // Clave de los datos que versiones viejas guardaban en el navegador (solo existe para Bigotes).
 const KEY=id==='bigotes'?'rifa-bigotes-v2':`rifa-${id}-v2`;
 
-let rifa=null,data={},synced={},foto=null,me='',checkedLocal=false,stopRifa=null,stopNums=null;
+let rifa=null,data={},synced={},foto=null,me='',checkedLocal=false,stopRifa=null,stopNums=null,stopFoto=null;
 const precio=()=>rifa?.precio||0;
 
 // ——— Estados de la página ———
@@ -90,10 +90,13 @@ function save(){
   render();
   const lock=!rifa.bloqueada;
   // Devuelve true si se guardó en la nube (o no había nada que guardar) y false si se rechazó.
-  return subirCambios(id,data,synced,{bloquear:lock}).then(async p=>{if(!p)return true;status(navigator.onLine?'saving':'offline',me);await p;return true}).catch(e=>{
-    // Las reglas rechazan registrar un número que otra persona acaba de registrar (cambiaría su fecha de registro).
-    if(e.code==='permission-denied')show('Ese número lo acaba de registrar otra persona','Mientras llenabas el formulario, alguien más registró uno de esos números desde otro dispositivo. Los datos ya se actualizaron: revisa la cuadrícula e inténtalo con otro número.','',[{label:'Entendido',kind:'primary',fn:close}]);
-    else status('error',e.code||e.message);
+  return subirCambios(id,data,synced,{bloquear:lock}).then(async p=>{if(!p)return true;status(navigator.onLine?'saving':'offline',me);await p;return true}).catch(async e=>{
+    if(e.code!=='permission-denied'){status('error',e.code||e.message);return false}
+    // Las reglas rechazan por tres motivos: la cuenta perdió el acceso, la rifa se eliminó (o se está eliminando)
+    // o alguien acaba de registrar ese número (cambiaría su fecha de registro). Se pregunta al servidor cuál fue.
+    let r;try{r=await leerRifa(id)}catch(x){if(x.code==='permission-denied'){detener();sinAcceso();return false}}
+    if(r===null||r?.eliminando){detener();noEncontrada();return false}
+    show('Ese número lo acaba de registrar otra persona','Mientras llenabas el formulario, alguien más registró uno de esos números desde otro dispositivo. Los datos ya se actualizaron: revisa la cuadrícula e inténtalo con otro número.','',[{label:'Entendido',kind:'primary',fn:close}]);
     return false;
   });
 }
@@ -212,7 +215,7 @@ function offerLocal(cloud){
 }
 
 // ——— Arranque: sesión → rifa → números ———
-function detener(){stopRifa?.();stopNums?.();stopRifa=stopNums=null}
+function detener(){stopRifa?.();stopNums?.();stopFoto?.();stopRifa=stopNums=stopFoto=null}
 async function empezar(user){
   detener();me=correo(user);
   // Un enlace mal copiado (con / o espacios, por ejemplo) no es un id válido: no se consulta Firestore.
@@ -223,7 +226,10 @@ async function empezar(user){
     // Un «no existe» del caché local puede ser viejo: solo se cree el del servidor.
     if(!r){if(meta?.fromCache)return;detener();noEncontrada();return}
     const antes=rifa;rifa=r;pintarRifa();
-    if(!fotoCargada){fotoCargada=true;foto=await imagenDe(await leerFoto(id).catch(()=>null))}
+    // La foto se escucha (no se lee una vez): si quien creó la rifa la cambia, el flyer se actualiza solo.
+    // La primera vez se espera la foto, para que el flyer no aparezca un momento sin ella.
+    if(!fotoCargada){fotoCargada=true;let lista;const primera=new Promise(r=>lista=r);
+      stopFoto=await escucharFoto(id,async url=>{foto=await imagenDe(url);lista();if(stopNums)render()},()=>lista());await primera}
     if(!stopNums){
       stopNums=await escucharNumeros(id,(cloud,m)=>{
         synced=Object.fromEntries(Object.entries(cloud).map(([n,x])=>[n,canon(x)]));

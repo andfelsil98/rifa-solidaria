@@ -12,6 +12,8 @@ export async function misRifas(email){
   const porId=new Map();grupos.forEach(g=>g.forEach(s=>porId.set(s.id,conId(s))));
   return [...porId.values()].sort((a,b)=>ms(b.actualizada)-ms(a.actualizada));
 }
+// La rifa tal como está en el servidor (no en el caché); null si no existe. Lanza permission-denied si no hay acceso.
+export async function leerRifa(id){const {db,F}=await iniciar(),s=await F.getDocFromServer(F.doc(db,'rifas',id));return s.exists()?conId(s):null}
 export async function existeRifa(id){const {db,F}=await iniciar();return (await F.getDoc(F.doc(db,'rifas',id))).exists()}
 // cb(rifa|null): null si no existe. onError recibe el error de Firestore (p. ej. permission-denied).
 export async function escucharRifa(id,cb,onError){
@@ -31,6 +33,8 @@ export async function crearRifa(id,datos){
 export async function actualizarRifa(id,cambios){const {db,F}=await iniciar();await F.updateDoc(F.doc(db,'rifas',id),{...cambios,actualizada:F.serverTimestamp()})}
 
 export async function leerFoto(id){const {db,F}=await iniciar(),s=await F.getDoc(F.doc(db,'rifas',id,'foto','actual'));return s.exists()?s.data().dataUrl:null}
+// cb(dataUrl|null) cada vez que cambia la foto: así la página de la rifa muestra la nueva sin recargar.
+export async function escucharFoto(id,cb,onError){const {db,F}=await iniciar();return F.onSnapshot(F.doc(db,'rifas',id,'foto','actual'),s=>cb(s.exists()?s.data().dataUrl:null),onError)}
 export async function guardarFoto(id,dataUrl){const {db,F}=await iniciar();await F.setDoc(F.doc(db,'rifas',id,'foto','actual'),{dataUrl})}
 
 // cb(numeros, metadata): todos los números vendidos de la rifa, al día.
@@ -50,13 +54,13 @@ export async function subirCambios(id,local,synced,{bloquear=false}={}){
   return b.commit();
 }
 // Borra la rifa con sus números y su foto (solo el dueño, lo exigen las reglas). Son ≤ 102 escrituras: un batch.
+// Primero la marca (eliminando:true): desde ahí las reglas no dejan registrar números, así que la lista que se
+// lee después tiene todos y no queda ninguno suelto bajo el enlace borrado.
 export async function eliminarRifa(id){
   const {db,F}=await iniciar();await F.updateDoc(F.doc(db,'rifas',id),{eliminando:true});
   const nums=await F.getDocs(F.collection(db,'rifas',id,'numeros')),b=F.writeBatch(db);
   nums.forEach(s=>b.delete(s.ref));b.delete(F.doc(db,'rifas',id,'foto','actual'));b.delete(F.doc(db,'rifas',id));
   await b.commit();
-// Primero la marca (eliminando:true): desde ahí las reglas no dejan registrar números, así que la lista que se
-// lee después tiene todos y no queda ninguno suelto bajo el enlace borrado.
 }
 export async function leerCreadores(){const {db,F}=await iniciar(),s=await F.getDoc(F.doc(db,'config','creadores'));return s.exists()?s.data().emails||[]:[]}
 export async function guardarCreadores(emails){const {db,F}=await iniciar();await F.setDoc(F.doc(db,'config','creadores'),{emails})}
