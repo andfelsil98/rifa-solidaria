@@ -13,3 +13,18 @@ a.btn{display:inline-block;text-decoration:none}
 .estado p{color:#53606b;line-height:1.6;margin:0 0 18px}
 .estado .acciones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 [hidden]{display:none!important}
+.panel-head{margin:4px 0 16px}
+.panel-head h1{font-size:clamp(30px,5vw,44px);margin:10px 0 0}
+.panel-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.rifa-card{display:block;overflow:hidden;text-decoration:none;color:var(--ink);transition:.15s}
+.rifa-card:hover{transform:translateY(-2px);box-shadow:0 16px 40px #5b3b1b1f}
+.rifa-card .franja{padding:18px 18px 16px;background:var(--c-cielo);color:var(--c-tinta)}
+.rifa-card .franja small{display:inline-block;background:var(--c-acento);color:#fff;font-weight:800;font-size:11px;letter-spacing:.5px;padding:4px 9px;border-radius:999px}
+.rifa-card .franja b{display:block;font-size:22px;line-height:1.15;margin-top:10px}
+.rifa-card .info{display:flex;justify-content:space-between;gap:10px;padding:12px 18px;font-size:13px;color:var(--muted)}
+.rol{font-weight:800;color:var(--ink)}
+.correos{list-style:none;margin:12px 0;padding:0}
+.correos li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.correos li:first-child{border-top:0}
+.correo-form{display:flex;gap:10px;flex-wrap:wrap}
