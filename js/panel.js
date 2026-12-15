@@ -3,8 +3,8 @@
 import {esc,fechaLarga} from './util.js';
 import {coloresDe} from './temas.js';
 import {OWNER,correo,entrar,salir,alCambiarSesion,barraNube,enEmulador} from './firebase.js';
-import {misRifas,leerCreadores,guardarCreadores,existeRifa} from './rifas.js';
-import {importarBigotes} from './bigotes.js';
+import {misRifas,leerCreadores,guardarCreadores} from './rifas.js';
+import {importarBigotes,faltaDeBigotes} from './bigotes.js';
 
 const $=id=>document.getElementById(id);
 const conEmu=url=>enEmulador?url+(url.includes('?')?'&':'?')+'emulador':url;
@@ -27,7 +27,10 @@ async function cargar(){
   $('vacio').hidden=rifas.length>0;
   $('vacioTexto').textContent=puedeCrear?'Crea la primera con el botón «Crear rifa».':'Cuando alguien te agregue como administrador de una rifa, va a aparecer aquí. Si quieres crear tus propias rifas, pídele acceso a quien maneja esta herramienta.';
   $('crear').hidden=!puedeCrear;$('crear').href=conEmu('editar.html');
-  $('importar').hidden=!(me===OWNER&&!(await existeRifa('bigotes')));
+  const falta=me===OWNER?await faltaDeBigotes().catch(()=>'nada'):'nada';
+  $('importar').hidden=falta==='nada';
+  $('importarTexto').textContent=falta==='parte'?'La importación de la rifa de Bigotes quedó a medias (le falta quedar bloqueada o su foto). Termínala aquí; sus compradores y pagos no se tocan.':'La rifa de Bigotes todavía no aparece en la lista. Sus compradores y pagos ya están guardados; al importarla se crea su ficha (textos, precio, premio y foto) y vuelve a aparecer aquí.';
+  $('importarBtn').textContent=falta==='parte'?'Terminar de importar Bigotes':'Importar la rifa de Bigotes';
 }
 function pintarCreadores(){
   $('creadores').hidden=me!==OWNER;if(me!==OWNER)return;
@@ -46,8 +49,8 @@ $('creadorForm').onsubmit=async ev=>{
 };
 $('importarBtn').onclick=async()=>{
   const b=$('importarBtn');b.disabled=true;b.textContent='Importando…';
-  try{await importarBigotes();await cargar()}catch(e){alert('No se pudo importar la rifa de Bigotes ('+(e.code||e.message)+').')}
-  finally{b.disabled=false;b.textContent='Importar la rifa de Bigotes'}
+  try{await importarBigotes()}catch(e){alert('No se pudo importar la rifa de Bigotes ('+(e.code||e.message)+'). Puedes intentarlo de nuevo: se hace solo lo que falta.')}
+  await cargar().catch(()=>{});b.disabled=false;
 };
 const login=()=>entrar().catch(e=>status('error',e.code||e.message));
 $('entrar').onclick=login;

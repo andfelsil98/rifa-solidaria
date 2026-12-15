@@ -1,6 +1,6 @@
 // La rifa de Bigotes, que antes estaba escrita en el código de la página, pasa a ser la primera rifa del generador.
 // Sus números ya están en rifas/bigotes/numeros: aquí solo se crea su ficha y su foto (lo hace el dueño, una vez).
-import {crearRifa,actualizarRifa,guardarFoto} from './rifas.js';
+import {crearRifa,actualizarRifa,guardarFoto,leerRifa,leerFoto} from './rifas.js';
 import {achicarFoto} from './foto.js';
 
 export const BIGOTES={
@@ -24,8 +24,15 @@ async function fotoBigotes(){
   ctx.save();ctx.clip(area,'evenodd');ctx.drawImage(img,0,0,DOG.w,DOG.h,0,0,DOG.w,DOG.h);ctx.restore();
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
+// Qué falta de la importación: 'toda' (no hay ficha), 'parte' (quedó a medias: sin bloquear o sin foto) o 'nada'.
+export async function faltaDeBigotes(){
+  const r=await leerRifa('bigotes');if(!r)return 'toda';
+  return r.bloqueada&&await leerFoto('bigotes')?'nada':'parte';
+}
+// Se puede repetir: hace solo los pasos que faltan, así una importación que se cortó se termina con otro clic.
 export async function importarBigotes(){
-  await crearRifa('bigotes',BIGOTES);
-  await actualizarRifa('bigotes',{bloqueada:true});
-  await guardarFoto('bigotes',await achicarFoto(await fotoBigotes()));
+  const r=await leerRifa('bigotes');
+  if(!r)await crearRifa('bigotes',BIGOTES);
+  if(!r?.bloqueada)await actualizarRifa('bigotes',{bloqueada:true});
+  if(!await leerFoto('bigotes'))await guardarFoto('bigotes',await achicarFoto(await fotoBigotes()));
 }
