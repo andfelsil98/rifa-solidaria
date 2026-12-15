@@ -3,7 +3,7 @@
 // colores salen de la rifa. Quien manda sobre qué puede hacer cada persona son las reglas de Firestore.
 import {money,signedMoney,parseMoney,plural,when,fold,titleCase,phoneKey,esc,attr,download,fechaLarga} from './util.js';
 import {paymentsOf,paidAmount,payState,withPayments,repartirPago} from './pagos.js';
-import {canon,canonAll,localOnly,cleanBackup} from './sync.js';
+import {canon,canonAll,localOnly,cleanBackup,separarSubida} from './sync.js';
 import {aplicarTema} from './temas.js';
 import {createFlyer,imagenDe} from './flyer.js';
 import {OWNER,correo,entrar,salir,alCambiarSesion,barraNube,enEmulador} from './firebase.js';
@@ -89,10 +89,12 @@ multiGo.onclick=()=>buyModal([...picked].sort());
 function save(){
   render();
   const lock=!rifa.bloqueada;
-  subirCambios(id,data,synced,{bloquear:lock}).then(p=>{if(!p)return;status(navigator.onLine?'saving':'offline',me);return p}).catch(e=>{
+  // Devuelve true si se guardó en la nube (o no había nada que guardar) y false si se rechazó.
+  return subirCambios(id,data,synced,{bloquear:lock}).then(async p=>{if(!p)return true;status(navigator.onLine?'saving':'offline',me);await p;return true}).catch(e=>{
     // Las reglas rechazan registrar un número que otra persona acaba de registrar (cambiaría su fecha de registro).
     if(e.code==='permission-denied')show('Ese número lo acaba de registrar otra persona','Mientras llenabas el formulario, alguien más registró uno de esos números desde otro dispositivo. Los datos ya se actualizaron: revisa la cuadrícula e inténtalo con otro número.','',[{label:'Entendido',kind:'primary',fn:close}]);
     else status('error',e.code||e.message);
+    return false;
   });
 }
 
@@ -198,7 +200,15 @@ function offerLocal(cloud){
   let local={};try{local=cleanBackup(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
   const extra=localOnly(local,cloud);
   if(!extra.length){localStorage.removeItem(KEY);return}
-  show('Datos guardados en este dispositivo',`Antes de conectarte, en este dispositivo quedaron <b>${extra.length}</b> ${extra.length===1?'número que no está':'números que no están'} en la nube o que tienen cambios más recientes: ${extra.join(', ')}.`,'<p class="small" style="line-height:1.5"><b>Subir a la nube</b> los agrega para verlos en todos tus dispositivos. <b>Descartar</b> los borra de este dispositivo y deja solo lo que hay en la nube.</p>',[{label:'Decidir después',fn:close},{label:'Descartar',kind:'danger',fn:()=>{localStorage.removeItem(KEY);close()}},{label:'Subir a la nube',kind:'primary',fn:()=>{extra.forEach(n=>data[n]=local[n]);localStorage.removeItem(KEY);close();save()}}]);
+  show('Datos guardados en este dispositivo',`Antes de conectarte, en este dispositivo quedaron <b>${extra.length}</b> ${extra.length===1?'número que no está':'números que no están'} en la nube o que tienen cambios más recientes: ${extra.join(', ')}.`,'<p class="small" style="line-height:1.5"><b>Subir a la nube</b> los agrega para verlos en todos tus dispositivos. <b>Descartar</b> los borra de este dispositivo y deja solo lo que hay en la nube.</p>',[{label:'Decidir después',fn:close},{label:'Descartar',kind:'danger',fn:()=>{localStorage.removeItem(KEY);close()}},{label:'Subir a la nube',kind:'primary',fn:async()=>{
+    // Solo se suben los que no pisan a otro comprador; la copia del dispositivo se borra cuando la nube confirma.
+    const {subir,conflictos}=separarSubida(extra,local,cloud);
+    subir.forEach(n=>data[n]=local[n]);close();
+    if(subir.length&&!(await save()))return;
+    if(conflictos.length){localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(conflictos.map(n=>[n,local[n]]))));
+      show('Algunos números no se subieron',`En la nube ya hay otro comprador registrado en ${conflictos.length===1?'el número':'los números'} <b>${conflictos.join(', ')}</b>, así que no se cambiaron. Siguen guardados en este dispositivo para que los revises.`,'',[{label:'Entendido',kind:'primary',fn:close}])}
+    else localStorage.removeItem(KEY);
+  }}]);
 }
 
 // ——— Arranque: sesión → rifa → números ———

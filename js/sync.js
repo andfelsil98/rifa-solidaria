@@ -12,3 +12,10 @@ export function localOnly(local,cloud){return Object.keys(local).filter(n=>!clou
 // Limpia los datos que quedaron guardados en el navegador antes de subirlos a la nube.
 const BACKUP_FIELDS=['name','phone','paid','paidAt','createdAt','updatedAt','note'];
 export function cleanBackup(raw){const out={};if(raw&&typeof raw==='object'&&!Array.isArray(raw))for(const [n,x] of Object.entries(raw)){if(!/^\d{2}$/.test(n)||!x||typeof x.name!=='string'||typeof x.phone!=='string')continue;const r={};BACKUP_FIELDS.forEach(f=>{if(x[f]!==undefined&&x[f]!==null&&x[f]!=='')r[f]=f==='paid'?Boolean(x[f]):String(x[f])});out[n]=r}return out}
+// De los números guardados en el dispositivo, cuáles se pueden subir sin pisar a otro comprador: los que no están
+// en la nube o que tienen la misma fecha de registro (las reglas rechazan cambiar createdAt). El resto es conflicto.
+export function separarSubida(nums,local,cloud){
+  const subir=[],conflictos=[];
+  for(const n of nums)(!cloud[n]||(local[n].createdAt??null)===(cloud[n].createdAt??null)?subir:conflictos).push(n);
+  return {subir,conflictos};
+}

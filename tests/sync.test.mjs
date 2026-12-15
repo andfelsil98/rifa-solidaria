@@ -18,3 +18,10 @@ test('localOnly: gana la versión más reciente',()=>{
   assert.deepEqual(localOnly({'01':viejo},{'01':nuevo}),[]);
   assert.equal(lastChange(nuevo),'2026-02-01');
 });
+
+import {separarSubida} from '../js/sync.js';
+test('separarSubida: sube lo que no está en la nube o tiene la misma fecha de registro; el resto es conflicto',()=>{
+  const nube={'01':{name:'A',createdAt:'x'},'02':{name:'B',createdAt:'y'},'03':{name:'C',createdAt:'z'}};
+  const local={'01':{name:'A2',createdAt:'x'},'02':{name:'Otro',createdAt:'otra'},'03':{name:'Sin fecha'},'04':{name:'Nuevo'}};
+  assert.deepEqual(separarSubida(['01','02','03','04'],local,nube),{subir:['01','04'],conflictos:['02','03']});
+});
