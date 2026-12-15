@@ -10,7 +10,7 @@ export const BIGOTES={
     descripcion:'Bigotes es un compañero fiel, cariñoso y lleno de vida. Tiene 7 años y, poco a poco, ha ido perdiendo la visión debido a unas cataratas que han aparecido en sus ojos desde hace 2 años. Además, sus ojitos se mantienen irritados. Por todo esto, estamos llevando un tratamiento que es un poco costoso, y necesitamos de tu apoyo.',
     destacado:'Esta rifa es una forma de ayudarlo a tener los exámenes que necesita para cuidar su vista. ¡Tu apoyo hace la diferencia!',
     pie1:'¡Gracias por ser parte de esta causa!',pie2:'Bigotes te lo agradece con todo su corazón'},
-  tema:'sol',acento:null,estiloFoto:'circulo',admins:[],
+  tema:'sol',acento:null,estiloFoto:'circulo',tipo:'mascotas',admins:[],
 };
 
 // Bigotes viene recortado (fondo transparente) en la imagen original, con adornos alrededor que se dejan fuera

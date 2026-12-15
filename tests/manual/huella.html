@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>huella del flyer</title>
+<!-- Calcula una huella (SHA-256 de los píxeles) del flyer de Bigotes en cada estilo, con y sin foto, y la de una
+     rifa de cada tipo. Sirve para comprobar que un cambio en js/flyer.js no mueve ni un píxel de Bigotes. -->
+<script type="module">
+import {createFlyer} from '../../js/flyer.js';
+import {BIGOTES} from '../../js/bigotes.js';
+async function foto(){const c=document.createElement('canvas');c.width=600;c.height=600;const x=c.getContext('2d');
+  for(let i=0;i<12;i++){x.fillStyle=i%2?'#9ad':'#da9';x.fillRect(0,i*50,600,50)}
+  const img=new Image();img.src=c.toDataURL();await img.decode();return img}
+async function huella(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+  const h=await crypto.subtle.digest('SHA-256',d);return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}
+const img=await foto(),nums={'03':{},'07':{},'12':{},'44':{}},out={};
+for(const estiloFoto of ['circulo','polaroid','portada'])for(const f of [img,null]){
+  const rifa={...BIGOTES,estiloFoto,...(location.search.includes('sintipo')?{tipo:undefined}:{})};
+  out[`bigotes·${estiloFoto}·${f?'foto':'sinfoto'}`]=await huella(await createFlyer({rifa,numeros:nums,foto:f}));
+}
+for(const tipo of ['vehiculos','mascotas','otro'])out[`tipo·${tipo}`]=await huella(await createFlyer({rifa:{...BIGOTES,tipo},numeros:nums,foto:null}));
+window.huellas=out;document.title='listo';
+</script>

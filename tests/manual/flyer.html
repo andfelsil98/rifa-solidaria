@@ -24,6 +24,8 @@ for(const estiloFoto of ['circulo','polaroid','portada'])for(const tema of ['sol
 for(const estiloFoto of ['circulo','polaroid','portada'])casos.push([`${estiloFoto} · extremo · coral`,{...extremo,estiloFoto,tema:'coral'},vt]);
 casos.push(['circulo · sin foto · cielo',{...base,tema:'cielo'},null]);
 casos.push(['portada · vertical · bosque',{...base,estiloFoto:'portada',tema:'bosque'},vt]);
+const temasT=['sol','menta','coral','cielo','bosque','durazno','rosa','sol'],estilosT=['circulo','polaroid','portada'];
+['vehiculos','electro','belleza','dinero','licores','mascotas','solidaria','otro'].forEach((tipo,i)=>casos.push([`tipo ${tipo} · ${estilosT[i%3]} · sin foto · ${temasT[i]}`,{...base,tipo,estiloFoto:estilosT[i%3],tema:temasT[i]},null]));
 casos.push(['polaroid · horizontal · rosa',{...base,estiloFoto:'polaroid',tema:'rosa'},hz]);
 for(const [n,rifa,f] of casos){const c=await createFlyer({rifa,numeros:nums,foto:f});const fig=document.createElement('figure');fig.append(c);const cap=document.createElement('figcaption');cap.textContent=n;fig.append(cap);document.getElementById('g').append(fig)}
 document.title+=' ✓';

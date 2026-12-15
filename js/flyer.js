@@ -3,6 +3,7 @@
 // (círculo, polaroid o portada). El texto se ajusta solo para que nada se desborde.
 import {coloresDe} from './temas.js';
 import {money,fechaLarga} from './util.js';
+import {tipo as tipoDe,ICONOS} from './tipos.js';
 
 const W=1024,H=1820,TAU=Math.PI*2;
 const TITLE='"Bricolage Grotesque","Arial Rounded MT Bold",Arial,sans-serif',HAND='"Shantell Sans","Trebuchet MS",sans-serif';
@@ -24,7 +25,7 @@ export async function createFlyer({rifa,numeros={},foto=null}){
   await cargarFuentes();
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   canvas.width=W;canvas.height=H;
-  const T=coloresDe(rifa),F=rifa.flyer||{},estilo=rifa.estiloFoto||'circulo';
+  const T=coloresDe(rifa),F=rifa.flyer||{},estilo=rifa.estiloFoto||'circulo',K=tipoDe(rifa.tipo);
   const C={cielo:T.cielo,rayos:T.rayos,tinta:T.tinta,tintaSuave:rgba(T.tinta,.75),acento:T.acento,resalte:T.resalte,papel:T.papel,hoja:T.hoja,crema:T.crema,suave:T.suave};
 
   function txt(t,x,y,{size=24,weight=500,family=TITLE,color=C.tinta,align='left',spacing=0}={}){
@@ -60,6 +61,15 @@ export async function createFlyer({rifa,numeros={},foto=null}){
     ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,s*.42);
     ctx.bezierCurveTo(-s*1.05,-s*.2,-s*.5,-s*.95,0,-s*.42);ctx.bezierCurveTo(s*.5,-s*.95,s*1.05,-s*.2,0,s*.42);ctx.fill();
   })}
+  // Dibujo del tipo de rifa (js/tipos.js) centrado en x,y. "s" es el tamaño que tendría la huella o el corazón al
+  // que reemplaza; huella y corazón se dibujan con paw y heart, para que una rifa de mascotas se vea como siempre.
+  function icono(nombre,x,y,s,color,deg=0){
+    if(nombre==='huella')return paw(x,y,s,color,deg);
+    if(nombre==='corazon')return heart(x,y,s,color,deg);
+    const i=ICONOS[nombre],b=s*1.3;if(!i?.d)return;
+    turn(x,y,deg,()=>{ctx.translate(-b/2,-b/2);ctx.scale(b/100,b/100);ctx.fillStyle=color;ctx.fill(new Path2D(i.d),'evenodd');
+      if(i.texto){ctx.font=`900 ${i.texto.size}px ${TITLE}`;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(i.texto.t,i.texto.x,i.texto.y)}});
+  }
   function sparkle(x,y,s,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-s);
     ctx.quadraticCurveTo(x,y,x+s,y);ctx.quadraticCurveTo(x,y,x,y+s);ctx.quadraticCurveTo(x,y,x-s,y);ctx.quadraticCurveTo(x,y,x,y-s);ctx.fill();
@@ -73,8 +83,8 @@ export async function createFlyer({rifa,numeros={},foto=null}){
   // Dibuja la foto llenando el rectángulo. Recorta lo que sobra: centrada a lo ancho y algo arriba
   // a lo alto (al 30 %), porque en las fotos verticales las caras suelen estar en la parte de arriba.
   function cover(img,x,y,w,h){const k=Math.max(w/img.width,h/img.height),sw=w/k,sh=h/k;ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)*.3,sw,sh,x,y,w,h)}
-  // Sin foto: un fondo suave con una huella.
-  function sinFoto(x,y,w,h){ctx.fillStyle=C.crema;ctx.fillRect(x,y,w,h);paw(x+w/2,y+h/2,Math.min(w,h)*.35,rgba(T.tinta,.15))}
+  // Sin foto: un fondo suave con el dibujo del tipo de rifa.
+  function sinFoto(x,y,w,h){ctx.fillStyle=C.crema;ctx.fillRect(x,y,w,h);icono(K.principal,x+w/2,y+h/2,Math.min(w,h)*.35,rgba(T.tinta,.15))}
   function rayos(cx,cy,bottom){
     ctx.fillStyle=C.cielo;ctx.fillRect(0,0,W,bottom);
     for(let i=0;i<32;i+=2){ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,1600,i/32*TAU,(i+1)/32*TAU);ctx.closePath();ctx.fillStyle=C.rayos;ctx.fill()}
@@ -102,7 +112,7 @@ export async function createFlyer({rifa,numeros={},foto=null}){
       txt(l,x-4,yy,{size,weight:800});
     });
     const last=lines.at(-1),hx=x+width(last,size,800)+16;
-    if(hx<x+max+10)heart(hx,y+(lines.length-1)*lh-size*.56,30,C.acento,12);
+    if(hx<x+max+10)icono(K.detalle,hx,y+(lines.length-1)*lh-size*.56,30,C.acento,12);
     finTitulo=hx+30;
     return y+(lines.length-1)*lh;
   }
@@ -130,7 +140,7 @@ export async function createFlyer({rifa,numeros={},foto=null}){
     if(foto)cover(foto,0,0,W,PH+30);else sinFoto(0,0,W,PH+30);
     wavyBand(PH,PH+40,10,280,1.2,C.cielo,'top');
     etiqueta(36,60,560);
-    sparkle(960,PH+70,18,C.crema);heart(980,PH+130,26,C.acento,14);
+    sparkle(960,PH+70,18,C.crema);icono(K.detalle,980,PH+130,26,C.acento,14);
     const X=40,MAX=W-80;
     txt(F.frase||'',X,PH+86,{size:fit(F.frase||'',MAX,40,600,HAND),weight:600,family:HAND});
     let y=titulo(X,PH+180,MAX,104);
@@ -143,7 +153,7 @@ export async function createFlyer({rifa,numeros={},foto=null}){
     const cx=290,cy=330;
     rayos(cx,cy-130,TOP);
     sparkle(64,74,20,C.crema);sparkle(108,142,11,C.crema);sparkle(40,560,13,C.crema);
-    heart(42,250,30,C.acento,-14);
+    icono(K.detalle,42,250,30,C.acento,-14);
     if(estilo==='polaroid'){
       turn(cx,cy+6,-5,()=>{
         const fw=430,fh=520;
@@ -175,7 +185,7 @@ export async function createFlyer({rifa,numeros={},foto=null}){
   txt('Valor por número',38,690,{size:21,weight:500,family:HAND,color:C.crema});
   const precio=money(rifa.precio||0);
   txt(precio,36,752,{size:fit(precio,250,54,800),weight:800,color:C.resalte});
-  paw(298,724,26,C.cielo,-12);
+  icono(K.principal,298,724,26,C.cielo,-12);
   const [f1,f2]=partirFecha(fechaLarga(rifa.fechaSorteo||'')),dateSize=Math.min(fit(f1,292,38,800),fit(f2,292,38,800));
   txt('Fecha del sorteo',338,690,{size:21,weight:500,family:HAND,color:C.crema});
   txt(f1,336,736,{size:dateSize,weight:800,color:C.crema});
@@ -187,7 +197,7 @@ export async function createFlyer({rifa,numeros={},foto=null}){
     ctx.fillStyle=C.tinta;[-w/2,w/2].forEach(x=>{ctx.beginPath();ctx.arc(x,0,15,0,TAU);ctx.fill()});
     ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=3;ctx.setLineDash([8,8]);
     ctx.beginPath();ctx.moveTo(-w/2+78,-h/2+16);ctx.lineTo(-w/2+78,h/2-16);ctx.stroke();ctx.setLineDash([]);
-    heart(-w/2+40,0,32,'#ffffff',-8);
+    icono(K.detalle,-w/2+40,0,32,'#ffffff',-8);
     txt('Premio',-w/2+100,-18,{size:24,weight:600,family:HAND,color:'#ffffff'});
     // En una línea si cabe grande; si no, en dos líneas con la letra más grande que quepa.
     const ps=fit(premio,w-120,62,800),parte=[{text:premio,weight:800,family:TITLE,color:'#ffffff'}];
@@ -223,9 +233,9 @@ export async function createFlyer({rifa,numeros={},foto=null}){
     NH=lines*line+44;
     turn(NX+NW/2,NY+NH/2,-1,()=>{
       ctx.fillStyle=C.suave;ctx.beginPath();ctx.roundRect(-NW/2,-NH/2,NW,NH,26);ctx.fill();
-      heart(-NW/2+44,-NH/2+44,34,C.acento,-10);
+      icono(K.detalle,-NW/2+44,-NH/2+44,34,C.acento,-10);
       const end=rich(text,-NW/2+padL,-NH/2+48,NW-padL-34,size,line,{bottom:-NH/2+48+(lines-1)*line});
-      if(end.x+30<NW/2)heart(end.x+8,end.y-9,20,C.acento,10);
+      if(end.x+30<NW/2)icono(K.detalle,end.x+8,end.y-9,20,C.acento,10);
     });
   }
 
@@ -260,7 +270,7 @@ export async function createFlyer({rifa,numeros={},foto=null}){
       if(isSold){ctx.fillStyle=C.acento;ctx.fill()}
       else{ctx.fillStyle='#ffffff';ctx.fill();ctx.strokeStyle=rgba(T.tinta,.3);ctx.lineWidth=2;ctx.stroke()}
       txt(n,x+(isSold?34:40),y+29,{size:25,weight:700,color:isSold?'#ffffff':C.tinta,align:'center'});
-      if(isSold)heart(x+62,y+20,15,'#ffffff');
+      if(isSold)icono(K.vendido,x+62,y+20,15,'#ffffff');
     }
     ctx.fillStyle=rgba(T.rayos,.8);
     turn(-SW/2+30,-SH/2-2,-14,()=>ctx.fillRect(-44,-13,88,26));
@@ -271,9 +281,9 @@ export async function createFlyer({rifa,numeros={},foto=null}){
   wavyBand(FOOT,H,10,300,2.1,C.tinta,'top');
   const pie1=F.pie1||'',pie2=F.pie2||'',s1=fit(pie1,820,34,700,HAND),y1=pie2?H-62:H-44;
   txt(pie1,36,y1,{size:s1,weight:700,family:HAND,color:C.crema});
-  heart(36+width(pie1,s1,700,HAND)+22,y1-11,24,C.acento,10);
-  if(pie2){const s2=fit(pie2,820,22,500,HAND);txt(pie2,36,H-24,{size:s2,weight:500,family:HAND,color:C.resalte});heart(36+width(pie2,s2,500,HAND)+17,H-32,16,C.resalte,-8)}
-  paw(956,H-70,44,C.cielo,16);
+  icono(K.pie||K.detalle,36+width(pie1,s1,700,HAND)+22,y1-11,24,C.acento,10);
+  if(pie2){const s2=fit(pie2,820,22,500,HAND);txt(pie2,36,H-24,{size:s2,weight:500,family:HAND,color:C.resalte});icono(K.pie||K.detalle,36+width(pie2,s2,500,HAND)+17,H-32,16,C.resalte,-8)}
+  icono(K.principal,956,H-70,44,C.cielo,16);
   txt(`Actualizado: ${new Date().toLocaleDateString('es-CO',{timeZone:'America/Bogota'})}`,988,H-10,{size:14,weight:500,color:rgba(T.crema,.7),align:'right'});
   return canvas;
 }
