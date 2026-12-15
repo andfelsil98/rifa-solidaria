@@ -14,9 +14,9 @@ const status=(e,i)=>barraNube($('cloudBar'),e,i);
 const valido=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const idEditar=new URLSearchParams(location.search).get('id');
 
-let me='',original=null,admins=[],fotoUrl=null,fotoImg=null,fotoCambiada=false,enlaceTocado=false;
+let me='',creadaId=null,original=null,admins=[],fotoUrl=null,fotoImg=null,fotoCambiada=false,enlaceTocado=false;
 
-function estado(titulo,texto){$('editor').hidden=true;$('estado').hidden=false;$('estadoTitulo').textContent=titulo;$('estadoTexto').innerHTML=texto;$('estadoVolver').href=conEmu('index.html')}
+function estado(titulo,texto){document.title=titulo;$('editor').hidden=true;$('estado').hidden=false;$('estadoTitulo').textContent=titulo;$('estadoTexto').innerHTML=texto;$('estadoVolver').href=conEmu('index.html')}
 
 // ——— Temas ———
 $('temas').innerHTML=TEMAS.map(t=>`<label class="opcion"><input type="radio" name="tema" value="${t.id}"><span class="muestra"><i style="background:${t.cielo}"></i><i style="background:${t.tinta}"></i><i style="background:${t.acento}"></i></span>${esc(t.nombre)}</label>`).join('');
@@ -97,8 +97,10 @@ $('form').onsubmit=async ev=>{
   const b=$('guardar');b.disabled=true;b.textContent='Guardando…';
   try{
     if(!idEditar){
-      await crearRifa(id,r);
-      await guardarFoto(id,fotoUrl);
+      // Si ya se creó en un intento anterior (y falló la foto), no se crea otra vez: se actualiza y se reintenta la foto.
+      if(creadaId===id)await actualizarRifa(id,r);
+      else{await crearRifa(id,r);creadaId=id;$('enlace').disabled=true}
+      try{await guardarFoto(id,fotoUrl)}catch(e){e.fotoDeRifaCreada=true;throw e}
     }else{
       // Solo viajan los campos que cambiaron: así un precio bloqueado nunca se intenta cambiar.
       const cambios={};for(const [k,val] of Object.entries(r))if(JSON.stringify(val)!==JSON.stringify(original[k]??null))cambios[k]=val;
@@ -109,6 +111,7 @@ $('form').onsubmit=async ev=>{
     location.href=conEmu(`rifa.html?id=${encodeURIComponent(id)}`);
   }catch(e){
     if(e.message==='existe'){$('enlace').classList.add('invalido');$('enlaceAyuda').textContent='Este enlace ya está en uso. Escribe otro.';avisar('Este enlace ya está en uso. Escribe otro.')}
+    else if(e.fotoDeRifaCreada)avisar('La rifa quedó creada, pero su foto no se pudo guardar ('+(e.code||e.message)+'). Toca «Crear rifa» otra vez para reintentar la foto.');
     else avisar('No se pudo guardar ('+(e.code||e.message)+'). Revisa tu conexión e inténtalo de nuevo.');
     b.disabled=false;b.textContent=idEditar?'Guardar cambios':'Crear rifa';
   }
