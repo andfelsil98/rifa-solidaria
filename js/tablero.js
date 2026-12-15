@@ -1,11 +1,13 @@
 // Página de una rifa (rifa.html?id=…): la cuadrícula de 100 números, compradores, pagos y abonos, buscador,
 // cuentas, informe CSV y el flyer actualizado. Es la página de Bigotes generalizada: el precio, los textos y los
 // colores salen de la rifa. Quien manda sobre qué puede hacer cada persona son las reglas de Firestore.
-import {premioTexto,activarCamposPlata,money,signedMoney,parseMoney,plural,when,fold,titleCase,phoneKey,esc,attr,download,fechaLarga,slugValido} from './util.js';
+import {premioTexto,activarCamposPlata,money,signedMoney,parseMoney,plural,when,fold,titleCase,phoneKey,esc,attr,download,slugValido} from './util.js';
 import {paymentsOf,paidAmount,payState,withPayments,repartirPago} from './pagos.js';
 import {canon,canonAll,localOnly,cleanBackup,separarSubida} from './sync.js';
 import {aplicarTema} from './temas.js';
 import {createFlyer,imagenDe} from './flyer.js';
+import {tipo} from './tipos.js';
+import {emojiTipo,diasParaSorteo,textoFaltan,fechaConDia,deudores,mensajeWhatsApp,enlaceWhatsApp,recordatorio,ultimoMovimiento,pieAdmin} from './resumen.js';
 import {OWNER,correo,entrar,salir,alCambiarSesion,barraNube,enEmulador} from './firebase.js';
 import {escucharRifa,escucharNumeros,escucharFoto,subirCambios,eliminarRifa,existeRifa,leerRifa} from './rifas.js';
 
@@ -34,16 +36,13 @@ function sinAcceso(){document.title='Sin acceso';status('denied');estado('Esta c
 function pintarRifa(){
   const F=rifa.flyer||{};
   document.title=rifa.nombre||'Rifa';aplicarTema(document.documentElement,rifa);
-  $('etiqueta').textContent=F.etiqueta||'Rifa';
-  $('titulo').textContent=[F.frase,F.titulo].filter(Boolean).join(' ')||rifa.nombre;
-  $('descripcion').textContent=F.descripcion||'';
-  $('loteria').innerHTML=`La rifa juega con las <b>dos últimas cifras de la ${esc(rifa.loteria||'lotería')}</b> del ${esc(fechaLarga(rifa.fechaSorteo||''))}.`;
-  const pagos=(rifa.pagos||[]).filter(p=>p.valor);
-  $('pagos').innerHTML=pagos.length?'<b>Para comprar</b>, consigna '+pagos.map(p=>`${p.etiqueta?'por '+esc(p.etiqueta)+' ':''}al <b>${esc(p.valor)}</b>`).join(' o ')+'.':'';
-  $('factPrecio').textContent=money(precio());$('factPremio').textContent=premioTexto(rifa.premio);
-  const [y,m,d]=String(rifa.fechaSorteo||'').split('-').map(Number);
-  $('factFecha').textContent=d?new Date(y,m-1,d).toLocaleDateString('es-CO',{day:'numeric',month:'short'}):'';
-  $('pie').textContent=[F.pie1,F.pie2].filter(Boolean).join(' · ');
+  $('chipTipo').textContent=`${emojiTipo(rifa.tipo)} ${tipo(rifa.tipo).nombre}`;
+  $('titulo').textContent=rifa.nombre||[F.frase,F.titulo].filter(Boolean).join(' ');
+  const fecha=fechaConDia(rifa.fechaSorteo);
+  $('sorteo').innerHTML=fecha?`Juega el <b>${esc(fecha)}</b> con las dos últimas cifras de la ${esc(rifa.loteria||'lotería')}.`:'';
+  const faltan=textoFaltan(diasParaSorteo(rifa.fechaSorteo));$('chipFaltan').hidden=!faltan;$('chipFaltan').textContent='⏳ '+faltan;
+  const premio=premioTexto(rifa.premio);$('chipPremio').hidden=!premio;$('chipPremio').textContent='🏆 '+premio;
+  $('chipPrecio').textContent=`🎟 ${money(precio())} por número`;
   const manda=me===OWNER||me===rifa.creador;
   $('editar').hidden=!manda;$('editar').href=`editar.html?id=${encodeURIComponent(id)}`+(location.search.includes('emulador')?'&emulador':'');
   $('eliminar').hidden=me!==OWNER;if(enEmulador)$('volver').href='index.html?emulador';
@@ -58,8 +57,8 @@ function renderGrid(){
   const P=precio(),q=!picking?query.trim():'',hits=q?new Set(Object.keys(data).filter(n=>matchesBuyer(n,q))):null;
   for(const n of picked)if(data[n])picked.delete(n);grid.innerHTML='';
   const vals=Object.values(data),sold=vals.length,states=vals.map(x=>payState(x,P)),nPaid=states.filter(s=>s==='paid').length,nPart=states.filter(s=>s==='partial').length,collected=vals.reduce((s,x)=>s+paidAmount(x,P),0);
-  $('count').textContent=sold;$('payCount').textContent=`${plural(nPaid,'pagado','pagados')} · ${nPart} con abono · ${plural(sold-nPaid-nPart,'pendiente','pendientes')} de pago`;
-  $('moneyIn').textContent=money(collected);$('moneyOwed').textContent=money(sold*P-collected);$('moneyTotal').textContent=money(sold*P);$('bar').style.width=sold+'%';
+  $('count').textContent=sold;$('libres').textContent=plural(100-sold,'libre','libres');$('payCount').textContent=`${plural(nPaid,'pagado','pagados')} · ${nPart} con abono · ${plural(sold-nPaid-nPart,'pendiente','pendientes')} de pago`;
+  $('moneyIn').textContent=money(collected);$('moneyOwed').textContent=money(sold*P-collected);$('moneyTotal').textContent=money(100*P);$('bar').style.width=sold+'%';
   for(let i=0;i<100;i++){
     const n=String(i).padStart(2,'0'),b=document.createElement('button'),x=data[n],st=x&&payState(x,P);
     b.className='num'+(st?{paid:' sold',partial:' sold partial',pending:' sold pending'}[st]:'')+(x?.note?' has-note':'')+(picked.has(n)?' selected':'')+(picking&&x?' locked':'')+(hits?(hits.has(n)?' match':' dim'):'');
@@ -67,8 +66,33 @@ function renderGrid(){
     b.onclick=()=>picking?(data[n]||togglePick(n)):(data[n]?soldModal(n):buyModal([n]));grid.appendChild(b);
   }
   grid.classList.toggle('picking',picking);multiToggle.textContent=picking?'✖ Cancelar selección':'➕ Varios números para una persona';multiBar.hidden=!picking;
-  multiInfo.textContent=picked.size?`${picked.size} ${picked.size===1?'número':'números'}: ${[...picked].sort().join(', ')} · Total ${money(picked.size*P)}`:'Toca los números disponibles que quiere la persona.';multiGo.disabled=!picked.size;renderResults(q,hits);
+  multiInfo.textContent=picked.size?`${picked.size} ${picked.size===1?'número':'números'}: ${[...picked].sort().join(', ')} · Total ${money(picked.size*P)}`:'Toca los números disponibles que quiere la persona.';multiGo.disabled=!picked.size;renderResults(q,hits);renderDeben();
+  $('pie').textContent=pieAdmin(rifa,ultimoMovimiento(data));
 }
+// Lista «Te deben»: las 3 personas que más deben; «Ver los N» muestra a todas.
+let debenTodos=false;
+function renderDeben(){
+  const P=precio(),lista=deudores(data,P),ul=$('debenLista'),ver=$('debenTodos');
+  $('deben').hidden=!lista.length;ul.innerHTML='';
+  ver.hidden=lista.length<=3;ver.textContent=debenTodos?'Ver menos':`Ver los ${lista.length} →`;
+  (debenTodos?lista:lista.slice(0,3)).forEach(d=>{
+    const li=document.createElement('li'),wa=enlaceWhatsApp(d.phone,recordatorio(rifa,d));
+    li.innerHTML=`<button type="button" class="deben-quien"><b>${esc(d.name)}</b><small>${d.numeros.length===1?'Número':'Números'} ${d.numeros.join(', ')} · ${d.pagado?'abonó '+money(d.pagado):'sin pagar'}</small></button><span class="deben-monto">${money(d.debe)}</span>`+
+      (wa?`<a class="btn wa" href="${attr(wa)}" target="_blank" rel="noopener" aria-label="Escribirle a ${attr(d.name)} por WhatsApp">💬<span>Escribirle</span></a>`:'');
+    li.querySelector('.deben-quien').onclick=()=>soldModal(d.numeros[0]);ul.appendChild(li);
+  });
+}
+$('debenTodos').onclick=()=>{debenTodos=!debenTodos;renderDeben()};
+$('copiarMensaje').onclick=async()=>{
+  const b=$('copiarMensaje'),texto=mensajeWhatsApp(rifa,data);
+  try{await navigator.clipboard.writeText(texto);b.textContent='✅ Mensaje copiado';setTimeout(()=>{b.textContent='💬 Copiar mensaje para WhatsApp'},2500)}
+  catch{show('Mensaje para WhatsApp','Copia este texto y pégalo en un grupo o en un estado.',`<textarea class="mensaje-wa" readonly rows="14">${esc(texto)}</textarea>`,[{label:'Cerrar',kind:'secondary',fn:close}]);const t=document.querySelector('.mensaje-wa');t.focus();t.select()}
+};
+// En escritorio el flyer se ve siempre; en celular va plegado para que los números queden cerca.
+const anchoEscritorio=matchMedia('(min-width:900px)');
+const flyerAbierto=()=>{if(anchoEscritorio.matches)$('flyerBox').open=true};
+flyerAbierto();anchoEscritorio.addEventListener('change',flyerAbierto);
+
 // Buscador de compradores por nombre o celular (con 1 o 2 cifras busca el número mismo).
 function matchesBuyer(n,q){const x=data[n],digits=q.replace(/\D/g,'');if(/^\d{1,2}$/.test(q))return n===q.padStart(2,'0');if(digits.length>=3&&phoneKey(x.phone).includes(digits))return true;return fold(x.name).includes(fold(q))}
 function renderResults(q,hits){
@@ -180,7 +204,7 @@ $('imageDownload').onclick=async()=>{
   const button=$('imageDownload');button.disabled=true;button.textContent='Generando imagen…';
   try{const canvas=await createFlyer({rifa,numeros:data,foto}),blob=await new Promise(r=>canvas.toBlob(r,'image/png'));if(!blob)throw new Error('png');download(`rifa-${id}-numeros-actualizados.png`,blob)}
   catch(e){alert('No se pudo generar el flyer. Recarga la página e inténtalo de nuevo.')}
-  finally{button.disabled=false;button.textContent='📸 Descargar imagen actualizada'}
+  finally{button.disabled=false;button.textContent='📸 Descargar flyer actualizado'}
 };
 
 // ——— Eliminar la rifa (solo el dueño; lo exigen las reglas) ———

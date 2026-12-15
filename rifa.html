@@ -13,28 +13,36 @@
 <section id="estado" class="card estado" hidden><h2 id="estadoTitulo"></h2><p id="estadoTexto"></p><div class="acciones" id="estadoAcciones"></div></section>
 
 <div id="contenido" hidden>
-<section class="hero">
-<div class="card copy">
-<span class="eyebrow" id="etiqueta"></span>
+<section class="resumen">
+<div class="resumen-main">
+<div class="card cabeza">
+<div class="chips"><span class="chip" id="chipTipo"></span><span class="chip aviso" id="chipFaltan" hidden></span></div>
 <h1 id="titulo"></h1>
-<p id="descripcion"></p>
-<p id="loteria"></p>
-<p id="pagos"></p>
-<div class="facts"><div class="fact"><b id="factPrecio"></b><span>por número</span></div><div class="fact"><b id="factPremio"></b><span>premio</span></div><div class="fact"><b id="factFecha"></b><span>día del sorteo</span></div></div>
+<p class="sorteo" id="sorteo"></p>
+<div class="chips"><span class="chip" id="chipPremio"></span><span class="chip" id="chipPrecio"></span></div>
 </div>
-<div class="card photo" id="flyerPreview"></div>
+<div class="card avance">
+<div class="avance-top"><p class="avance-num"><b id="count">0</b> de 100 vendidos</p><span class="small" id="libres"></span></div>
+<div class="progress"><div id="bar" class="bar"></div></div>
+<p class="small" id="payCount"></p>
+<div class="money"><div class="money-item in"><span>💰 Recaudado</span><b id="moneyIn">$0</b></div><div class="money-item owed"><span>⏳ Por cobrar</span><b id="moneyOwed">$0</b></div><div class="money-item"><span>Si vendes los 100</span><b id="moneyTotal">$0</b></div></div>
+<div class="acciones-rifa"><button class="btn primary" id="imageDownload">📸 Descargar flyer actualizado</button><button class="btn secondary" id="copiarMensaje">💬 Copiar mensaje para WhatsApp</button><button class="btn secondary" id="csv">📄 Informe CSV</button></div>
+</div>
+<div class="card deben" id="deben" hidden>
+<div class="deben-top"><h2>Te deben</h2><button type="button" class="enlace" id="debenTodos" hidden></button></div>
+<ul class="deben-lista" id="debenLista"></ul>
+</div>
+</div>
+<aside class="card resumen-flyer"><details id="flyerBox"><summary>🖼 Ver el flyer</summary><div class="photo" id="flyerPreview"></div></details></aside>
 </section>
 <section class="card section">
-<h2>Elige tu número</h2>
-<div class="summary"><div><strong><span id="count">0</span> de 100 números vendidos</strong><div class="small" id="payCount"></div></div><div class="legend"><span><i class="dot available"></i>Disponible</span><span><i class="dot sold"></i>Pagado</span><span><i class="dot partial"></i>Abono parcial</span><span><i class="dot pending"></i>Pendiente de pago</span><span><i class="note-dot"></i>Con comentario</span></div></div>
-<div class="money"><div class="money-item in"><span>💰 Recaudado</span><b id="moneyIn">$0</b></div><div class="money-item owed"><span>⏳ Por cobrar</span><b id="moneyOwed">$0</b></div><div class="money-item"><span>Total vendido</span><b id="moneyTotal">$0</b></div></div>
-<div class="progress"><div id="bar" class="bar"></div></div>
+<h2>Números</h2>
+<div class="legend"><span><i class="dot available"></i>Disponible</span><span><i class="dot sold"></i>Pagado</span><span><i class="dot partial"></i>Abono parcial</span><span><i class="dot pending"></i>Pendiente de pago</span><span><i class="note-dot"></i>Con comentario</span></div>
 <div class="grid-tools"><input id="search" class="search-input" type="search" placeholder="🔎 Buscar por nombre o celular" autocomplete="off"><button class="btn secondary" id="multiToggle">➕ Varios números para una persona</button></div>
 <div id="results" class="results" hidden></div>
 <div id="grid" class="grid" style="margin-top:14px"></div>
 <div id="multiBar" class="multi-bar" hidden><span id="multiInfo"></span><button class="btn primary" id="multiGo" disabled>Registrar comprador</button></div>
 <div class="notice" style="margin-top:22px"><b>¿Cómo se usa?</b><br>Toca un número disponible, registra el nombre y celular de la persona que lo compra y marca si pagó todo, una parte o nada. Cuando te paguen (completo o un abono), toca el número y usa «💵 Registrar pago». Si alguien compra varios, toca «Varios números para una persona», elige sus números y regístralos de una vez.</div>
-<div class="admin"><button class="btn primary" id="imageDownload">📸 Descargar imagen actualizada</button><button class="btn secondary" id="csv">Descargar informe CSV</button></div>
 <p class="small">Los números y compradores se guardan en la nube y solo los pueden ver y cambiar quienes manejan esta rifa. El informe CSV descarga la lista completa de compradores.</p>
 </section>
 </div>
