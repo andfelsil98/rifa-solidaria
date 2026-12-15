@@ -2,7 +2,7 @@
 // Es una plantilla: los textos, colores y la foto salen de la rifa; el creador elige el estilo de la foto
 // (círculo, polaroid o portada). El texto se ajusta solo para que nada se desborde.
 import {coloresDe} from './temas.js';
-import {money,fechaLarga} from './util.js';
+import {money,fechaLarga,premioTexto} from './util.js';
 import {tipo as tipoDe,ICONOS} from './tipos.js';
 
 const W=1024,H=1820,TAU=Math.PI*2;
@@ -191,7 +191,7 @@ export async function createFlyer({rifa,numeros={},foto=null}){
   txt(f1,336,736,{size:dateSize,weight:800,color:C.crema});
   txt(f2,336,778,{size:dateSize,weight:800,color:C.crema});
   turn(824,716,-3,()=>{
-    const w=330,h=158,premio=rifa.premio||'';
+    const w=330,h=158,premio=premioTexto(rifa.premio);
     ctx.save();ctx.shadowColor='rgba(20,24,60,.35)';ctx.shadowBlur=18;ctx.shadowOffsetY=8;
     ctx.fillStyle=C.acento;ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,16);ctx.fill();ctx.restore();
     ctx.fillStyle=C.tinta;[-w/2,w/2].forEach(x=>{ctx.beginPath();ctx.arc(x,0,15,0,TAU);ctx.fill()});

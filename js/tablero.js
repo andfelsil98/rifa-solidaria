@@ -1,7 +1,7 @@
 // Página de una rifa (rifa.html?id=…): la cuadrícula de 100 números, compradores, pagos y abonos, buscador,
 // cuentas, informe CSV y el flyer actualizado. Es la página de Bigotes generalizada: el precio, los textos y los
 // colores salen de la rifa. Quien manda sobre qué puede hacer cada persona son las reglas de Firestore.
-import {money,signedMoney,parseMoney,plural,when,fold,titleCase,phoneKey,esc,attr,download,fechaLarga,slugValido} from './util.js';
+import {premioTexto,activarCamposPlata,money,signedMoney,parseMoney,plural,when,fold,titleCase,phoneKey,esc,attr,download,fechaLarga,slugValido} from './util.js';
 import {paymentsOf,paidAmount,payState,withPayments,repartirPago} from './pagos.js';
 import {canon,canonAll,localOnly,cleanBackup,separarSubida} from './sync.js';
 import {aplicarTema} from './temas.js';
@@ -13,6 +13,7 @@ const $=id=>document.getElementById(id);
 const id=new URLSearchParams(location.search).get('id')||'';
 // Clave de los datos que versiones viejas guardaban en el navegador (solo existe para Bigotes).
 const KEY=id==='bigotes'?'rifa-bigotes-v2':`rifa-${id}-v2`;
+activarCamposPlata();
 
 let rifa=null,data={},synced={},foto=null,me='',checkedLocal=false,stopRifa=null,stopNums=null,stopFoto=null;
 const precio=()=>rifa?.precio||0;
@@ -39,7 +40,7 @@ function pintarRifa(){
   $('loteria').innerHTML=`La rifa juega con las <b>dos últimas cifras de la ${esc(rifa.loteria||'lotería')}</b> del ${esc(fechaLarga(rifa.fechaSorteo||''))}.`;
   const pagos=(rifa.pagos||[]).filter(p=>p.valor);
   $('pagos').innerHTML=pagos.length?'<b>Para comprar</b>, consigna '+pagos.map(p=>`${p.etiqueta?'por '+esc(p.etiqueta)+' ':''}al <b>${esc(p.valor)}</b>`).join(' o ')+'.':'';
-  $('factPrecio').textContent=money(precio());$('factPremio').textContent=rifa.premio||'';
+  $('factPrecio').textContent=money(precio());$('factPremio').textContent=premioTexto(rifa.premio);
   const [y,m,d]=String(rifa.fechaSorteo||'').split('-').map(Number);
   $('factFecha').textContent=d?new Date(y,m-1,d).toLocaleDateString('es-CO',{day:'numeric',month:'short'}):'';
   $('pie').textContent=[F.pie1,F.pie2].filter(Boolean).join(' · ');
@@ -107,7 +108,7 @@ function close(){backdrop.classList.remove('show')}
 backdrop.onclick=e=>{if(e.target===backdrop)close()};document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 // Pago al registrar: nada, una parte (abono) o todo.
-function payField(total){return `<div class="field"><label>Pago</label><div class="pay-options"><label class="pay-option"><input type="radio" name="payStatus" value="pending" checked> ⏳ Pendiente</label><label class="pay-option"><input type="radio" name="payStatus" value="partial"> 💵 Pagó una parte</label><label class="pay-option"><input type="radio" name="payStatus" value="paid"> ✅ Pagó todo</label></div><div id="partialBox" class="partial-box" hidden><label for="payAmount">¿Cuánto pagó? <span class="optional">(de ${money(total)})</span></label><input id="payAmount" inputmode="numeric" placeholder="Ej.: 10.000"></div></div>`}
+function payField(total){return `<div class="field"><label>Pago</label><div class="pay-options"><label class="pay-option"><input type="radio" name="payStatus" value="pending" checked> ⏳ Pendiente</label><label class="pay-option"><input type="radio" name="payStatus" value="partial"> 💵 Pagó una parte</label><label class="pay-option"><input type="radio" name="payStatus" value="paid"> ✅ Pagó todo</label></div><div id="partialBox" class="partial-box" hidden><label for="payAmount">¿Cuánto pagó? <span class="optional">(de ${money(total)})</span></label><input id="payAmount" inputmode="numeric" data-plata placeholder="Ej.: $10.000"></div></div>`}
 const readPayStatus=()=>document.querySelector('input[name="payStatus"]:checked')?.value;
 function wirePayField(){document.querySelectorAll('input[name="payStatus"]').forEach(r=>r.onchange=()=>{const partial=readPayStatus()==='partial';$('partialBox').hidden=!partial;if(partial)$('payAmount').focus()})}
 // Cuánto pagó al registrar; null si falta el valor del abono o se pasa del total.
@@ -143,14 +144,14 @@ function payModal(n){
   const hist=mine.flatMap(m=>paymentsOf(data[m],P).map(p=>({...p,n:m}))).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
   const perNumber=mine.length>1?`<div class="pay-history"><b>Por número</b><ul>${mine.map(m=>{const v=paidAmount(data[m],P);return `<li><span>Número ${m}</span><b>${money(v)}</b><span class="small">${v>=P?'✅ completo':'debe '+money(P-v)}</span></li>`}).join('')}</ul></div>`:'';
   const list=hist.length?`<div class="pay-history"><b>Pagos registrados</b><ul>${hist.map(p=>`<li><span>${when(p.fecha)}${p.ajuste?' · corrección':''}</span><b>${signedMoney(p.monto)}</b><span class="small">número ${p.n}</span></li>`).join('')}</ul></div>`:'';
-  const form=owed?`<div class="field"><label for="payAmount">¿Cuánto pagó ahora?</label><input id="payAmount" inputmode="numeric" value="${owed.toLocaleString('es-CO')}"><div class="small" style="margin-top:6px">Viene lleno con todo lo que debe. Si es un abono, cambia el valor.</div></div>`:'<p style="margin:8px 0">✅ Ya pagó todo.</p>';
+  const form=owed?`<div class="field"><label for="payAmount">¿Cuánto pagó ahora?</label><input id="payAmount" inputmode="numeric" data-plata value="${money(owed)}"><div class="small" style="margin-top:6px">Viene lleno con todo lo que debe. Si es un abono, cambia el valor.</div></div>`:'<p style="margin:8px 0">✅ Ya pagó todo.</p>';
   show(owed?'Registrar pago':'Pagos',`<b>${esc(x.name)}</b> · ${mine.length>1?'números '+mine.join(', '):'número '+n}<br>Total ${money(total)} · Pagado ${money(paid)} · <b>Debe ${money(owed)}</b>`,form+perNumber+list,[{label:'Cancelar',fn:close},{label:'✏️ Corregir valores',fn:()=>fixModal(n)},...(owed?[{label:'Guardar pago',kind:'primary',fn:()=>{const v=parseMoney($('payAmount').value);if(!v){alert('Escribe cuánto pagó.');return}if(v>owed){alert(`Es más de lo que debe (${money(owed)}).`);return}data=repartirPago(data,order,v,P,new Date().toISOString());close();save()}}]:[])]);
   setTimeout(()=>$('payAmount')?.select(),50);
 }
 // Corregir cuánto lleva pagado cada número. La diferencia queda en el historial como "corrección" para no perder la traza.
 function fixModal(n){
   const P=precio(),x=data[n],mine=buyerNumbers(n);
-  show('Corregir valores pagados',`<b>${esc(x.name)}</b> · escribe cuánto ha pagado en total por cada número (de ${money(P)}). La diferencia queda en el historial como corrección.`,`<div class="fix-list">${mine.map(m=>`<label class="fix-row"><span>Número ${m}</span><input data-n="${m}" inputmode="numeric" value="${paidAmount(data[m],P).toLocaleString('es-CO')}"></label>`).join('')}</div>`,[{label:'Volver',fn:()=>payModal(n)},{label:'Guardar correcciones',kind:'primary',fn:()=>{
+  show('Corregir valores pagados',`<b>${esc(x.name)}</b> · escribe cuánto ha pagado en total por cada número (de ${money(P)}). La diferencia queda en el historial como corrección.`,`<div class="fix-list">${mine.map(m=>`<label class="fix-row"><span>Número ${m}</span><input data-n="${m}" inputmode="numeric" data-plata value="${money(paidAmount(data[m],P))}"></label>`).join('')}</div>`,[{label:'Volver',fn:()=>payModal(n)},{label:'Guardar correcciones',kind:'primary',fn:()=>{
     const rows=[...document.querySelectorAll('.fix-row input')].map(i=>[i.dataset.n,parseMoney(i.value)]);const bad=rows.find(([,v])=>v>P);if(bad){alert(`El número ${bad[0]} no puede tener más de ${money(P)}.`);return}
     const fecha=new Date().toISOString();rows.forEach(([m,v])=>{const delta=v-paidAmount(data[m],P);if(delta)data[m]=withPayments(data[m],[...paymentsOf(data[m],P),{monto:delta,fecha,ajuste:true}],P)});close();save();
   }}]);

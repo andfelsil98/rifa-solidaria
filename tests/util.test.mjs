@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {money,signedMoney,parseMoney,fechaLarga,titleCase,slugify,slugValido,phoneKey,fold,esc} from '../js/util.js';
+import {plataEscrita,cursorTrasDigitos,premioTexto,money,signedMoney,parseMoney,fechaLarga,titleCase,slugify,slugValido,phoneKey,fold,esc} from '../js/util.js';
 
 test('dinero en pesos colombianos',()=>{
   assert.equal(money(15000),'$15.000');
@@ -27,4 +27,29 @@ test('utilidades de texto',()=>{
   assert.equal(phoneKey('322 319-1629'),'3223191629');
   assert.equal(fold('Árbol'),'arbol');
   assert.equal(esc('<a href="x">'),'&lt;a href=&quot;x&quot;&gt;');
+});
+
+test('plataEscrita: lo que se escribe en un campo de plata se ve como pesos',()=>{
+  assert.equal(plataEscrita('10000'),'$10.000');
+  assert.equal(plataEscrita('$10.0005'),'$100.005');
+  assert.equal(plataEscrita('$ 1.500.000'),'$1.500.000');
+  assert.equal(plataEscrita(''),'');
+  assert.equal(plataEscrita('$'),'');
+  assert.equal(plataEscrita('abc'),'');
+});
+test('cursorTrasDigitos: el cursor queda después del mismo dígito al reformatear',()=>{
+  assert.equal(cursorTrasDigitos('$10.000',2),3);   // después de "10"
+  assert.equal(cursorTrasDigitos('$10.000',3),5);   // después de "10.0"
+  assert.equal(cursorTrasDigitos('$10.000',5),7);   // al final
+  assert.equal(cursorTrasDigitos('$10.000',0),1);   // antes del primer dígito
+  assert.equal(cursorTrasDigitos('',0),0);
+});
+test('premioTexto: un premio que es solo plata se muestra como pesos; si no, igual',()=>{
+  assert.equal(premioTexto('500000'),'$500.000');
+  assert.equal(premioTexto('$500.000'),'$500.000');
+  assert.equal(premioTexto(' 1.000.000 '),'$1.000.000');
+  assert.equal(premioTexto('Una moto'),'Una moto');
+  assert.equal(premioTexto('$500.000 en efectivo'),'$500.000 en efectivo');
+  assert.equal(premioTexto(''),'');
+  assert.equal(premioTexto(undefined),'');
 });

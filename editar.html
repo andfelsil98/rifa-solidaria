@@ -17,15 +17,15 @@
 <p id="aviso" class="aviso" hidden></p>
 
 <fieldset class="card section"><legend>Datos de la rifa</legend>
-<div class="field"><label for="nombre">Nombre de la rifa</label><input id="nombre" maxlength="80" placeholder="Ej.: Rifa por los gatos del barrio" required></div>
+<div class="field"><label for="nombre">Nombre de la rifa</label><input id="nombre" maxlength="80" placeholder="Ej.: Gran rifa de fin de año" required></div>
 <div class="field"><label for="enlace">Enlace</label><input id="enlace" maxlength="40" autocapitalize="off" spellcheck="false" required><div class="small" id="enlaceAyuda"></div></div>
 <div class="dos">
-<div class="field"><label for="precio">Valor por número</label><input id="precio" inputmode="numeric" placeholder="Ej.: 10.000" required><div class="small" id="precioAyuda" hidden>El precio quedó fijo porque ya hay números vendidos.</div></div>
-<div class="field"><label for="premio">Premio</label><input id="premio" maxlength="40" placeholder="Ej.: $500.000 o Una moto" required></div>
+<div class="field"><label for="precio">Valor por número</label><input id="precio" inputmode="numeric" data-plata placeholder="Ej.: $10.000" required><div class="small" id="precioAyuda" hidden>El precio quedó fijo porque ya hay números vendidos.</div></div>
+<div class="field"><label for="premio">Premio</label><input id="premio" maxlength="40" placeholder="Ej.: $500.000, Una moto, Un mercado" required></div>
 </div>
 <div class="dos">
 <div class="field"><label for="fecha">Fecha del sorteo</label><input id="fecha" type="date" required></div>
-<div class="field"><label for="loteria">Lotería</label><input id="loteria" maxlength="40" placeholder="Ej.: Lotería de Boyacá" required><div class="small">Juega con las dos últimas cifras.</div></div>
+<div class="field"><label for="loteria">Lotería</label><input id="loteria" maxlength="40" placeholder="Ej.: Lotería de Medellín" required><div class="small">Juega con las dos últimas cifras.</div></div>
 </div>
 </fieldset>
 
@@ -42,10 +42,10 @@
 <fieldset class="card section"><legend>Textos del flyer</legend>
 <div class="dos">
 <div class="field"><label for="etiqueta">Etiqueta</label><input id="etiqueta" maxlength="30" placeholder="Ej.: RIFA SOLIDARIA, GRAN RIFA" required></div>
-<div class="field"><label for="frase">Frase de arriba <span class="optional">(opcional)</span></label><input id="frase" maxlength="40" placeholder="Ej.: Por los ojitos de, Gánate una"></div>
+<div class="field"><label for="frase">Frase de arriba <span class="optional">(opcional)</span></label><input id="frase" maxlength="40" placeholder="Ej.: Gánate una, Participa por"></div>
 </div>
 <div class="dos">
-<div class="field"><label for="tituloF">Nombre grande</label><input id="tituloF" maxlength="30" placeholder="Ej.: Bigotes, Moto 0 km" required></div>
+<div class="field"><label for="tituloF">Nombre grande</label><input id="tituloF" maxlength="30" placeholder="Ej.: Moto 0 km, $1.000.000" required></div>
 <div class="field"><label for="lema">Lema <span class="optional">(opcional)</span></label><input id="lema" maxlength="40" placeholder="Ej.: Cada número cuenta"></div>
 </div>
 <div class="field"><label for="descripcion">Descripción</label><textarea id="descripcion" maxlength="400" rows="4" placeholder="Cuenta para qué es la rifa." required></textarea><div class="small"><span id="descCuenta">0</span> de 400 letras</div></div>

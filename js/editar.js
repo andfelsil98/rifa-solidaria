@@ -1,7 +1,7 @@
 // Crear (editar.html) y editar (editar.html?id=…) una rifa, con la vista previa del flyer al día.
 // Crean rifas el dueño y los correos de la lista de creadores; editan el dueño y quien la creó. El resto lo
 // impiden las reglas de Firestore (por ejemplo, cambiar el precio cuando ya hay números vendidos).
-import {money,parseMoney,slugify,slugValido,esc} from './util.js';
+import {money,parseMoney,slugify,slugValido,esc,premioTexto,activarCamposPlata} from './util.js';
 import {TEMAS,coloresDe,acentoLegible,aplicarTema} from './temas.js';
 import {TIPOS,tipo,iconoSvg} from './tipos.js';
 import {createFlyer,imagenDe} from './flyer.js';
@@ -36,7 +36,7 @@ function leer(){
     tipo:radio('tipo')||'otro',tema:radio('tema')||'sol',acento:$('acentoOn').checked?$('acento').value.toLowerCase():null,estiloFoto:radio('estiloFoto')||'circulo',admins:[...admins]};
 }
 function llenar(r){
-  $('nombre').value=r.nombre||'';$('precio').value=r.precio?r.precio.toLocaleString('es-CO'):'';$('premio').value=r.premio||'';$('fecha').value=r.fechaSorteo||'';$('loteria').value=r.loteria||'';
+  $('nombre').value=r.nombre||'';$('precio').value=r.precio?money(r.precio):'';$('premio').value=r.premio||'';$('fecha').value=r.fechaSorteo||'';$('loteria').value=r.loteria||'';
   const [p1={},p2={}]=r.pagos||[];$('pago1Etiqueta').value=p1.etiqueta||'';$('pago1Valor').value=p1.valor||'';$('pago2Etiqueta').value=p2.etiqueta||'';$('pago2Valor').value=p2.valor||'';
   const F=r.flyer||{};for(const [id,k] of [['etiqueta','etiqueta'],['frase','frase'],['tituloF','titulo'],['lema','lema'],['descripcion','descripcion'],['destacado','destacado'],['pie1','pie1'],['pie2','pie2']])$(id).value=F[k]||'';
   // Sin tipo (rifas de antes) o con uno desconocido: Otro premio.
@@ -61,6 +61,9 @@ function actualizar(){
 }
 $('form').addEventListener('input',e=>{if(e.target.id==='enlace')enlaceTocado=true;e.target.classList.remove('invalido');actualizar()});
 $('form').addEventListener('change',actualizar);
+activarCamposPlata($('form'));
+// Un premio que es solo una cifra queda escrito como pesos al salir del campo ("500000" → "$500.000").
+$('premio').addEventListener('blur',()=>{const p=premioTexto($('premio').value);if(p!==$('premio').value){$('premio').value=p;actualizar()}});
 
 // ——— Foto ———
 $('foto').onchange=async()=>{
