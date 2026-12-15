@@ -219,8 +219,9 @@ async function empezar(user){
   if(!slugValido(id)){noEncontrada();return}
   status('connecting',me);
   let fotoCargada=false;
-  stopRifa=await escucharRifa(id,async r=>{
-    if(!r){detener();noEncontrada();return}
+  stopRifa=await escucharRifa(id,async(r,meta)=>{
+    // Un «no existe» del caché local puede ser viejo: solo se cree el del servidor.
+    if(!r){if(meta?.fromCache)return;detener();noEncontrada();return}
     const antes=rifa;rifa=r;pintarRifa();
     if(!fotoCargada){fotoCargada=true;foto=await imagenDe(await leerFoto(id).catch(()=>null))}
     if(!stopNums){

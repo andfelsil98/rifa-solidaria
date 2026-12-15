@@ -16,7 +16,8 @@ export async function existeRifa(id){const {db,F}=await iniciar();return (await 
 // cb(rifa|null): null si no existe. onError recibe el error de Firestore (p. ej. permission-denied).
 export async function escucharRifa(id,cb,onError){
   const {db,F}=await iniciar();
-  return F.onSnapshot(F.doc(db,'rifas',id),s=>cb(s.exists()?conId(s):null),onError);
+  // includeMetadataChanges: un «no existe» que sale solo del caché llega marcado fromCache y luego llega el del servidor.
+  return F.onSnapshot(F.doc(db,'rifas',id),{includeMetadataChanges:true},s=>cb(s.exists()?conId(s):null,s.metadata),onError);
 }
 // Crea la rifa si el enlace (id) está libre; si no, lanza Error('existe').
 export async function crearRifa(id,datos){
