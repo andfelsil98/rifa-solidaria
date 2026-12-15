@@ -3,6 +3,7 @@
 // impiden las reglas de Firestore (por ejemplo, cambiar el precio cuando ya hay números vendidos).
 import {money,parseMoney,slugify,slugValido,esc} from './util.js';
 import {TEMAS,coloresDe,acentoLegible,aplicarTema} from './temas.js';
+import {TIPOS,tipo,iconoSvg} from './tipos.js';
 import {createFlyer,imagenDe} from './flyer.js';
 import {achicarFoto} from './foto.js';
 import {OWNER,correo,entrar,salir,alCambiarSesion,barraNube,enEmulador,iniciar} from './firebase.js';
@@ -21,6 +22,9 @@ function estado(titulo,texto){document.title=titulo;$('editor').hidden=true;$('e
 // ——— Temas ———
 $('temas').innerHTML=TEMAS.map(t=>`<label class="opcion"><input type="radio" name="tema" value="${t.id}"><span class="muestra"><i style="background:${t.cielo}"></i><i style="background:${t.tinta}"></i><i style="background:${t.acento}"></i></span>${esc(t.nombre)}</label>`).join('');
 
+// ——— Tipos de rifa ———
+$('tipos').innerHTML=TIPOS.map(t=>`<label class="opcion opcion-tipo"><input type="radio" name="tipo" value="${t.id}"><span class="tipo-ico"><svg viewBox="0 0 100 100" aria-hidden="true">${iconoSvg(t.principal)}</svg></span>${esc(t.nombre)}</label>`).join('');
+
 // ——— Leer y llenar el formulario ———
 const v=id=>$(id).value.trim();
 const radio=name=>document.querySelector(`input[name="${name}"]:checked`)?.value;
@@ -29,12 +33,14 @@ function leer(){
   const flyer={etiqueta:v('etiqueta'),frase:v('frase'),titulo:v('tituloF'),descripcion:v('descripcion'),pie1:v('pie1')};
   for(const [k,id] of [['lema','lema'],['destacado','destacado'],['pie2','pie2']])if(v(id))flyer[k]=v(id);
   return {nombre:v('nombre'),precio:parseMoney($('precio').value),premio:v('premio'),fechaSorteo:$('fecha').value,loteria:v('loteria'),pagos,flyer,
-    tema:radio('tema')||'sol',acento:$('acentoOn').checked?$('acento').value.toLowerCase():null,estiloFoto:radio('estiloFoto')||'circulo',admins:[...admins]};
+    tipo:radio('tipo')||'otro',tema:radio('tema')||'sol',acento:$('acentoOn').checked?$('acento').value.toLowerCase():null,estiloFoto:radio('estiloFoto')||'circulo',admins:[...admins]};
 }
 function llenar(r){
   $('nombre').value=r.nombre||'';$('precio').value=r.precio?r.precio.toLocaleString('es-CO'):'';$('premio').value=r.premio||'';$('fecha').value=r.fechaSorteo||'';$('loteria').value=r.loteria||'';
   const [p1={},p2={}]=r.pagos||[];$('pago1Etiqueta').value=p1.etiqueta||'';$('pago1Valor').value=p1.valor||'';$('pago2Etiqueta').value=p2.etiqueta||'';$('pago2Valor').value=p2.valor||'';
   const F=r.flyer||{};for(const [id,k] of [['etiqueta','etiqueta'],['frase','frase'],['tituloF','titulo'],['lema','lema'],['descripcion','descripcion'],['destacado','destacado'],['pie1','pie1'],['pie2','pie2']])$(id).value=F[k]||'';
+  // Sin tipo (rifas de antes) o con uno desconocido: Otro premio.
+  document.querySelector(`input[name="tipo"][value="${tipo(r.tipo).id}"]`).checked=true;
   (document.querySelector(`input[name="tema"][value="${r.tema||'sol'}"]`)||document.querySelector('input[name="tema"]')).checked=true;
   document.querySelector(`input[name="estiloFoto"][value="${r.estiloFoto||'circulo'}"]`).checked=true;
   $('acentoOn').checked=!!r.acento;$('acento').value=r.acento||coloresDe({tema:r.tema}).acento;
