@@ -43,9 +43,10 @@ a.btn{display:inline-block;text-decoration:none}
 .foto-fila{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .foto-fila input[type=color]{width:52px;height:40px;border:1px solid #d9d0c9;border-radius:10px;padding:2px;background:#fff}
 .opciones{display:flex;gap:10px;flex-wrap:wrap}
-.opcion{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px;border:1px solid #d9d0c9;border-radius:14px;cursor:pointer;font-size:13px;font-weight:700;min-width:84px}
+.opcion{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px;border:1px solid #d9d0c9;border-radius:14px;cursor:pointer;font-size:13px;font-weight:700;min-width:84px}
 .opcion:has(input:checked){border-color:var(--t-tinta);box-shadow:0 0 0 3px var(--focus)}
-.opcion input{position:absolute;opacity:0;pointer-events:none}
+/* El radio queda escondido DENTRO de su opción (si no, se va a la derecha y crea scroll horizontal). */
+.opcion input{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .opcion:has(input:focus-visible){outline:2px solid var(--t-tinta);outline-offset:2px}
 .mini{display:block;width:46px;height:46px;border-radius:10px;background:var(--t-cielo);position:relative;overflow:hidden}
 .mini::after{content:'';position:absolute;background:var(--t-crema)}
