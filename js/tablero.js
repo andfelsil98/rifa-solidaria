@@ -1,7 +1,7 @@
 // Página de una rifa (rifa.html?id=…): la cuadrícula de 100 números, compradores, pagos y abonos, buscador,
 // cuentas, informe CSV y el flyer actualizado. Es la página de Bigotes generalizada: el precio, los textos y los
 // colores salen de la rifa. Quien manda sobre qué puede hacer cada persona son las reglas de Firestore.
-import {money,signedMoney,parseMoney,plural,when,fold,titleCase,phoneKey,esc,attr,download,fechaLarga} from './util.js';
+import {money,signedMoney,parseMoney,plural,when,fold,titleCase,phoneKey,esc,attr,download,fechaLarga,slugValido} from './util.js';
 import {paymentsOf,paidAmount,payState,withPayments,repartirPago} from './pagos.js';
 import {canon,canonAll,localOnly,cleanBackup,separarSubida} from './sync.js';
 import {aplicarTema} from './temas.js';
@@ -215,7 +215,8 @@ function offerLocal(cloud){
 function detener(){stopRifa?.();stopNums?.();stopRifa=stopNums=null}
 async function empezar(user){
   detener();me=correo(user);
-  if(!id){noEncontrada();return}
+  // Un enlace mal copiado (con / o espacios, por ejemplo) no es un id válido: no se consulta Firestore.
+  if(!slugValido(id)){noEncontrada();return}
   status('connecting',me);
   let fotoCargada=false;
   stopRifa=await escucharRifa(id,async r=>{

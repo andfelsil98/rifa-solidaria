@@ -118,6 +118,7 @@ $('form').onsubmit=async ev=>{
 async function empezar(user){
   me=correo(user);status('connecting',me);$('cancelar').href=$('volver').href=conEmu(idEditar?`rifa.html?id=${encodeURIComponent(idEditar)}`:'index.html');
   try{
+    if(idEditar&&!slugValido(idEditar)){estado('No encontramos esta rifa','Puede que el enlace esté mal escrito o que la rifa ya no exista.');status('ok',me);return}
     if(idEditar){
       const {db,F}=await iniciar();let s;
       try{s=await F.getDoc(F.doc(db,'rifas',idEditar))}catch(e){if(e.code==='permission-denied'){estado('Solo quien creó la rifa puede editarla','Si necesitas cambiar algo, pídeselo a quien la creó.');status('ok',me);return}throw e}
