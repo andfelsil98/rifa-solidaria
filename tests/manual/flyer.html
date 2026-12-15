@@ -1,0 +1,30 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Banco de pruebas del flyer</title>
+<style>body{font-family:system-ui;margin:16px;background:#eee}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}figure{margin:0}canvas{width:100%;height:auto;display:block;box-shadow:0 2px 8px #0003}figcaption{font-size:13px;margin-top:4px}</style>
+<h1>Banco de pruebas del flyer</h1><p>Variantes de estilo, tema, foto y textos extremos. Nada debe encimarse ni salirse.</p>
+<div class="g" id="g"></div>
+<script type="module">
+import {createFlyer} from '../../js/flyer.js';
+// Fotos de prueba dibujadas aquí: horizontal, vertical y cuadrada, con "ARRIBA" para ver el encuadre.
+function foto(w,h,c1,c2){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  for(let i=0;i<20;i++){x.fillStyle=i%2?c1:c2;x.fillRect(0,i*h/20,w,h/20)}
+  x.fillStyle='#000';x.font=`bold ${Math.round(w/8)}px sans-serif`;x.textAlign='center';x.fillText('ARRIBA',w/2,h*.15);x.fillText('CENTRO',w/2,h/2);x.fillText('ABAJO',w/2,h*.95);
+  const img=new Image();img.src=c.toDataURL();return img.decode().then(()=>img)}
+const [hz,vt,sq]=await Promise.all([foto(1200,800,'#9ad','#cde'),foto(600,1000,'#da9','#edc'),foto(800,800,'#ad9','#dec')]);
+const base={nombre:'Prueba',precio:15000,premio:'$500.000',fechaSorteo:'2026-11-14',loteria:'Lotería de Boyacá',
+  pagos:[{etiqueta:'Nequi',valor:'322 319 1629'},{etiqueta:'Llave',valor:'@nequiand361'}],
+  flyer:{etiqueta:'Rifa solidaria',frase:'Por los ojitos de',titulo:'Bigotes',lema:'Cada número cuenta',
+    descripcion:'Bigotes es un compañero fiel, cariñoso y lleno de vida. Tiene 7 años y, poco a poco, ha ido perdiendo la visión debido a unas cataratas.',
+    destacado:'Esta rifa es una forma de ayudarlo a tener los exámenes que necesita para cuidar su vista. ¡Tu apoyo hace la diferencia!',
+    pie1:'¡Gracias por ser parte de esta causa!',pie2:'Bigotes te lo agradece con todo su corazón'},tema:'sol',acento:null,estiloFoto:'circulo'};
+const extremo={...base,premio:'Una moto Yamaha NMAX 2027',acento:'#ffee00',pagos:[{etiqueta:'Daviplata',valor:'Daviplata 300 123 4567 (a nombre de Ana María)'}],
+  flyer:{etiqueta:'Gran rifa navideña del barrio',frase:'Gánate esta increíble',titulo:'Moto nueva cero kilómetros',descripcion:'x '.repeat(0)+('Rifamos una moto nueva con papeles al día, matrícula y SOAT incluidos. ').repeat(6).slice(0,400),pie1:'¡Mucha suerte a todos los participantes de esta rifa!'}};
+const nums=Object.fromEntries(['03','07','12','15','21','28','33','40','44','51','57','62','68','71','77','80','85','89','93','98'].map(n=>[n,{}]));
+const casos=[];
+for(const estiloFoto of ['circulo','polaroid','portada'])for(const tema of ['sol','menta'])casos.push([`${estiloFoto} · ${tema}`,{...base,estiloFoto,tema},estiloFoto==='portada'?hz:sq]);
+for(const estiloFoto of ['circulo','polaroid','portada'])casos.push([`${estiloFoto} · extremo · coral`,{...extremo,estiloFoto,tema:'coral'},vt]);
+casos.push(['circulo · sin foto · cielo',{...base,tema:'cielo'},null]);
+casos.push(['portada · vertical · bosque',{...base,estiloFoto:'portada',tema:'bosque'},vt]);
+casos.push(['polaroid · horizontal · rosa',{...base,estiloFoto:'polaroid',tema:'rosa'},hz]);
+for(const [n,rifa,f] of casos){const c=await createFlyer({rifa,numeros:nums,foto:f});const fig=document.createElement('figure');fig.append(c);const cap=document.createElement('figcaption');cap.textContent=n;fig.append(cap);document.getElementById('g').append(fig)}
+document.title+=' ✓';
+</script></html>
