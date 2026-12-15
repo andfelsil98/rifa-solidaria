@@ -117,3 +117,10 @@ test('numero: un número viejo sin createdAt se puede actualizar',async()=>{
   await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'rifas/bloq/numeros/09'),{name:'Viejo',phone:'1',paid:true}));
   await assertSucceeds(setDoc(doc(adm(),'rifas/bloq/numeros/09'),{name:'Viejo',phone:'1',paid:true,note:'ok'}));
 });
+
+// Revisión final: nadie fuera del dueño puede tomar el enlace "bigotes" (sus números ya existen antes de importarla).
+test('crear: un creador no puede crear rifas/bigotes aunque no exista todavía',async()=>{
+  await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'rifas/bigotes/numeros/01'),NUM));
+  await assertFails(setDoc(doc(cre(),'rifas/bigotes'),nueva('cre@x.com')));
+});
+test('crear: el dueño sí puede crear rifas/bigotes',()=>assertSucceeds(setDoc(doc(owner(),'rifas/bigotes'),nueva(OWNER))));

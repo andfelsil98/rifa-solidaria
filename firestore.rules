@@ -27,7 +27,8 @@ service cloud.firestore {
       }
       // Leer una rifa que no existe solo revela que el enlace está libre.
       allow read: if resource == null || puedeVer(resource.data);
-      allow create: if (isOwner() || esCreadorPlataforma())
+      // El enlace "bigotes" es de la rifa original, cuyos números ya existen antes de importarla: solo el dueño la crea.
+      allow create: if (isOwner() || (esCreadorPlataforma() && id != 'bigotes'))
         && request.resource.data.creador == email()
         && request.resource.data.bloqueada == false
         && request.resource.data.admins is list;
