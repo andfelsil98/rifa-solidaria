@@ -36,12 +36,14 @@ npm install
 
 ## Publicar
 
+Hazlo todo seguido, en este orden. Entre el paso 1 y el paso 3 la rifa de Bigotes no deja registrar números nuevos: las reglas nuevas piden la ficha de la rifa, y esa ficha se crea al importarla. Lo que ya está guardado no se pierde, y tú, como dueño, sí puedes seguir cambiando pagos.
+
 1. **Reglas de seguridad.** Publícalas antes que la página, porque la página nueva las necesita:
    ```bash
    npx firebase login
    npx firebase deploy --only firestore:rules --project rifa-bigotes
    ```
-2. **Página.** Sube la carpeta a donde se publica hoy, sin `node_modules/`, `tests/`, `docs/` ni `.superpowers/`.
-3. **Primera vez.** Entra como dueño en `index.html`:
-   1. Usa **Importar la rifa de Bigotes**. Sus compradores y pagos ya están guardados; esto crea su ficha y su foto.
-   2. Agrega a los creadores en la sección **Creadores**.
+2. **Página.** Sube la carpeta a donde se publica hoy, sin `node_modules/`, `tests/`, `docs/` ni `.superpowers/`. Hazlo apenas termine el paso 1: la página vieja no funciona con las reglas nuevas.
+3. **Importar Bigotes.** Entra como dueño en `index.html` y usa **Importar la rifa de Bigotes**. Sus compradores y pagos ya están guardados; esto crea su ficha, la bloquea y le pone su foto. Si se corta a la mitad, el panel muestra **Terminar de importar Bigotes** y hace solo lo que falta.
+4. **Creadores.** Agrégalos en la sección **Creadores**, después de importar Bigotes.
+5. **Foto desde un celular.** Crea una rifa de prueba subiendo la foto desde un iPhone de verdad y luego elimínala.
